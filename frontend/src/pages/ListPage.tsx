@@ -3,7 +3,7 @@ import { openRankingsPage, rankingSlug } from '../lib/seoLinks';
 import { createPortal } from 'react-dom';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { useParams, Link, useLocation as useRouterLocation, useNavigate } from 'react-router-dom';
-import { Map as MapIcon, List as ListIcon, Plus, Heart, SlidersHorizontal, Clock, Search, ChevronDown, Store, Lock, Share2, ChevronRight, Edit3, ArrowLeft, MoreVertical, X, LayoutGrid, Trophy, SearchX, Maximize2 } from 'lucide-react';
+import { Map as MapIcon, List as ListIcon, Plus, Heart, SlidersHorizontal, Clock, Search, ChevronDown, Store, Lock, Share2, ChevronRight, Edit3, ArrowLeft, MoreVertical, X, LayoutGrid, Trophy, SearchX } from 'lucide-react';
 import { FullMapModal } from '../components/map/FullMapModal';
 import { MarqueeText } from '../components/ui/MarqueeText';
 import { PageKind } from '../components/ui/KindTag';
@@ -14,7 +14,8 @@ import { candidateMatchKey, cleanDiet, contestPhase, dietBadges, isClosedContest
 import { useUserProfile } from '../hooks/useUserProfile';
 import { ListItemCard } from '../components/ListItemCard';
 import { ProgressiveImage } from '../components/ProgressiveImage';
-import { LazyMapView as MapView, LazyAddReviewForm as AddReviewForm, LazyShareModal as ShareModal } from '../components/lazy';
+import { LazyAddReviewForm as AddReviewForm, LazyShareModal as ShareModal } from '../components/lazy';
+import { ListPodium } from '../components/list/ListPodium';
 import { FilterModal } from '../components/FilterModal';
 import { ShareListModal } from '../components/ShareListModal';
 import { SublistsModal } from '../components/SublistsModal';
@@ -336,7 +337,6 @@ export const ListPage: React.FC = () => {
     };
 
     const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-    const [isMapOpen, setIsMapOpen] = useState(false);
     const [isFullMapOpen, setIsFullMapOpen] = useState(false);
     const [isShareModalOpen, setIsShareModalOpen] = useState(false);
     const [isPublicShareModalOpen, setIsPublicShareModalOpen] = useState(false);
@@ -1232,7 +1232,7 @@ export const ListPage: React.FC = () => {
     }, [mapItems]);
 
     useEffect(() => {
-        if (!isMapOpen) return;
+        if (!isFullMapOpen) return;
         if (loading) return;
         if (effectiveArea.kind !== 'near' || range === null || !location) return;
         if (!hasListMapCandidates) return;
@@ -1242,7 +1242,7 @@ export const ListPage: React.FC = () => {
         if (nextRange !== range) {
             setListRange(nextRange);
         }
-    }, [isMapOpen, loading, range, location, hasListMapCandidates, filteredMapItems.length, setListRange, effectiveArea.kind]);
+    }, [isFullMapOpen, loading, range, location, hasListMapCandidates, filteredMapItems.length, setListRange, effectiveArea.kind]);
 
     // Close actions overflow menu when clicking outside
     useEffect(() => {
@@ -1267,6 +1267,18 @@ export const ListPage: React.FC = () => {
         return filteredItemsAll.slice(0, visibleCount);
     }, [filteredItemsAll, visibleCount]);
 
+    // El podio: hasta tres primeros con nota (ni pendientes, ni retirados, ni cerrados),
+    // grandes y con foto, para que se vea que es un ranking. Solo ordenando por nota y sin buscar.
+    const isRankable = (item: (typeof filteredItems)[number]) => !isPendingElement(item) && !item.itemUnavailable && !isClosedPlaceStatus(item.placeClosedStatus) && typeof item.avgRating === 'number';
+    const podiumCount = (() => {
+        if (viewMode !== 'list' || sortMode !== 'rating' || searchQuery.trim()) return 0;
+        let n = 0;
+        while (n < 3 && n < filteredItems.length && isRankable(filteredItems[n])) n += 1;
+        return n;
+    })();
+    const podiumItems = filteredItems.slice(0, podiumCount);
+    const restItems = podiumCount ? filteredItems.slice(podiumCount) : filteredItems;
+
     // Virtual scrolling for list view
     // Distancia real de la lista al principio de la página. Antes era offsetTop (relativo al
     // padre posicionado) y se leía un render tarde: al cambiar lo de arriba (cabecera del
@@ -1287,7 +1299,7 @@ export const ListPage: React.FC = () => {
         return () => observer.disconnect();
     }, [measureScrollMargin]);
     const listVirtualizer = useWindowVirtualizer({
-        count: filteredItems.length,
+        count: restItems.length,
         estimateSize: () => 130,
         overscan: 4,
         scrollMargin,
@@ -1457,36 +1469,26 @@ export const ListPage: React.FC = () => {
                         <ExpandableText text={list.description} title={list.name} className="text-[var(--lt-hero-text)] text-sm sm:text-base max-w-2xl leading-relaxed mb-3" />
                     )}
 
-                    {/* Una sola etiqueta: qué es (y si es oficial). Visibilidad y papel, en ⋮. */}
-                    <div className="flex flex-wrap items-center gap-1.5 mb-4">
-                        <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm ${closedContest
-                            ? 'bg-[var(--lt-warning-soft)] border-[var(--lt-warning)]/30 text-[var(--lt-warning)]'
-                            : 'bg-[var(--lt-accent-soft)] border-[var(--lt-accent-border)] ' + (list.parentListId ? 'text-[var(--lt-accent-2)]' : 'text-[var(--lt-accent)]')}`}>
-                            {kindLabel}
-                        </span>
-                        {!listIsPublic && (list.parentListId || isJefe) && (
-                            <span className="px-2 py-0.5 rounded-md bg-[var(--lt-danger-soft)] border border-[var(--lt-danger)]/30 text-[var(--lt-danger)] text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm flex items-center gap-1">
-                                <Lock className="w-2.5 h-2.5" /> Privada
-                            </span>
-                        )}
-                        {/* Rankings por ciudad (/mejores): solo listas públicas principales. */}
-                        {!list.parentListId && listIsPublic && (
-                            <button
-                                type="button"
-                                onClick={() => openRankingsPage(`/mejores/${rankingSlug(list.name)}`)}
-                                className="px-2 py-0.5 rounded-md bg-[var(--lt-accent-soft)] border border-[var(--lt-accent-border)] text-[var(--lt-accent)] text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm hover:brightness-110"
-                            >
-                                🏆 Lo mejor por ciudad
-                            </button>
-                        )}
-                        {/* En escritorio hay sitio: visibilidad y papel en texto discreto (en el móvil, en ⋮). */}
-                        {accessNote && <span className="hidden md:inline text-[11px] font-medium text-[var(--lt-hero-text)] opacity-75">{accessNote}</span>}
-                    </div>
+                    {/* Solo lo que añade algo al tipo: oficial, Minilista, concurso o privada. */}
+                    {(kindLabel !== 'Lista' || (!listIsPublic && (list.parentListId || isJefe))) && (
+                        <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                            {kindLabel !== 'Lista' && (
+                                <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm ${closedContest
+                                    ? 'bg-[var(--lt-warning-soft)] border-[var(--lt-warning)]/30 text-[var(--lt-warning)]'
+                                    : 'bg-[var(--lt-accent-soft)] border-[var(--lt-accent-border)] ' + (list.parentListId ? 'text-[var(--lt-accent-2)]' : 'text-[var(--lt-accent)]')}`}>
+                                    {kindLabel}
+                                </span>
+                            )}
+                            {!listIsPublic && (list.parentListId || isJefe) && (
+                                <span className="px-2 py-0.5 rounded-md bg-[var(--lt-danger-soft)] border border-[var(--lt-danger)]/30 text-[var(--lt-danger)] text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm flex items-center gap-1">
+                                    <Lock className="w-2.5 h-2.5" /> Privada
+                                </span>
+                            )}
+                        </div>
+                    )}
 
-                    {/* Bottom action bar */}
+                    {/* Acciones: «Valorar» y seguir a la vista; lo demás, en ⋯ (igual en móvil y escritorio). */}
                     <div className="flex items-center justify-between gap-3">
-
-                        {/* Left: author (sublists) + likes */}
                         <div className="flex items-center gap-2 min-w-0">
                             {list.parentListId && (
                                 <Link
@@ -1499,22 +1501,32 @@ export const ListPage: React.FC = () => {
                                     <MarqueeText text={list.authorName || 'Usuario'} className="text-xs font-medium text-white/85 max-w-[110px]" />
                                 </Link>
                             )}
-                            {likeCount > 0 && (
+                            {(!user || list.userId !== user.uid) ? (
+                                <button
+                                    type="button"
+                                    onClick={toggleLike}
+                                    aria-pressed={isLiked}
+                                    aria-label={isLiked ? 'Dejar de seguir la lista' : 'Seguir la lista'}
+                                    title={`${likeCount} ${likeCount === 1 ? 'persona sigue' : 'personas siguen'} esta lista`}
+                                    className={`flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold backdrop-blur-md transition-colors shrink-0 ${isLiked ? 'bg-pink-500/20 border-pink-400/40 text-pink-300' : 'bg-black/30 border-white/15 text-white hover:bg-black/50'}`}
+                                >
+                                    <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} />
+                                    <span>{isLiked ? 'Siguiendo' : 'Seguir'}</span>
+                                    {likeCount > 0 && <span className="tabular-nums opacity-75">{likeCount}</span>}
+                                </button>
+                            ) : likeCount > 0 && (
                                 <div title={`${likeCount} ${likeCount === 1 ? 'persona sigue' : 'personas siguen'} esta lista`} className="flex items-center gap-1 bg-black/30 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-white/10 text-pink-400 text-xs font-bold shrink-0">
-                                    <Heart className={`w-3 h-3 ${isLiked ? 'fill-current' : ''}`} />
+                                    <Heart className="w-3 h-3" />
                                     <span>{likeCount}</span>
                                 </div>
                             )}
                         </div>
 
-                        {/* Right: actions */}
                         <div className="flex items-center gap-2 shrink-0">
-
-                            {/* Primary CTA: Add Review */}
                             {canAddReview && (
                                 <button
                                     onClick={handleOpenAddReview}
-                                    className="lt-on-accent flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-sm font-bold rounded-xl shadow-lg shadow-[var(--lt-accent-shadow)] hover:opacity-90 transition-all active:scale-95"
+                                    className="lt-on-accent flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-sm font-bold rounded-xl shadow-lg shadow-[var(--lt-accent-shadow)] hover:opacity-90 transition-all active:scale-95 motion-reduce:active:scale-100"
                                     style={{ backgroundImage: 'var(--lt-accent-grad)' }}
                                 >
                                     <Plus className="w-4 h-4" />
@@ -1522,40 +1534,8 @@ export const ListPage: React.FC = () => {
                                 </button>
                             )}
 
-                            {/* Desktop: secondary actions inline */}
-                            <div className="hidden md:flex items-center gap-2">
-                                {(!user || list.userId !== user.uid) && (
-                                    <button onClick={toggleLike} className={`px-3 py-2 text-sm font-bold rounded-xl border flex items-center gap-1.5 transition-all ${isLiked ? 'border-white/20 text-white hover:border-pink-500 hover:text-pink-400' : 'bg-white/5 border-white/10 text-white hover:bg-white/10'}`}>
-                                        <Heart className={`w-4 h-4 ${isLiked ? 'fill-current text-pink-400' : ''}`} />
-                                        {isLiked ? 'Siguiendo' : 'Seguir'}
-                                    </button>
-                                )}
-                                {!list.parentListId && (
-                                    <button onClick={() => setIsSublistsModalOpen(true)} className="px-3 py-2 bg-[var(--lt-accent-soft)] hover:bg-[var(--lt-accent)]/20 text-[var(--lt-accent)] border border-[var(--lt-accent-border)] text-sm font-bold rounded-xl flex items-center gap-1.5 transition-all">
-                                        <ListIcon className="w-4 h-4" />
-                                        Minilistas
-                                        {sublists && sublists.length > 0 && (
-                                            <span className="bg-[var(--lt-accent-soft)] px-1.5 py-0.5 rounded text-[10px] border border-[var(--lt-accent-border)] text-[var(--lt-accent)]">{sublists.length}</span>
-                                        )}
-                                    </button>
-                                )}
-                                <button onClick={() => setIsPublicShareModalOpen(true)} className="px-3 py-2 bg-white/5 hover:bg-white/10 text-white text-sm font-bold rounded-xl border border-white/10 flex items-center gap-1.5 transition-all">
-                                    <Share2 className="w-4 h-4" /> Compartir
-                                </button>
-                                {canManageList && (
-                                    <>
-                                        <button onClick={() => setIsShareModalOpen(true)} className="px-3 py-2 bg-[var(--lt-accent-soft)] hover:bg-[var(--lt-accent)]/20 text-[var(--lt-accent)] text-sm font-bold rounded-xl border border-[var(--lt-accent-border)] flex items-center gap-1.5 transition-all">
-                                            <Lock className="w-4 h-4" /> Permisos
-                                        </button>
-                                        <button onClick={() => setIsEditListModalOpen(true)} className="px-3 py-2 bg-[var(--lt-accent)] hover:bg-[var(--lt-accent)] text-white text-sm font-bold rounded-xl flex items-center gap-1.5 transition-all shadow-lg shadow-[var(--lt-accent-shadow)]">
-                                            <Edit3 className="w-4 h-4" /> Editar
-                                        </button>
-                                    </>
-                                )}
-                            </div>
-
-                            {/* Mobile: overflow menu — fixed position to escape hero stacking context */}
-                            <div className="md:hidden relative" ref={actionsMenuRef}>
+                            {/* ⋯: fijo para salir del contexto de apilado de la cabecera */}
+                            <div className="relative" ref={actionsMenuRef}>
                                 <button
                                     ref={overflowBtnRef}
                                     onClick={() => {
@@ -1566,38 +1546,18 @@ export const ListPage: React.FC = () => {
                                         setIsActionsMenuOpen(v => !v);
                                     }}
                                     aria-label={isActionsMenuOpen ? 'Cerrar acciones' : 'Más acciones'}
+                                    aria-expanded={isActionsMenuOpen}
                                     className="p-2 rounded-full bg-black/40 backdrop-blur-md border border-white/15 text-white hover:bg-black/60 transition-colors"
                                 >
                                     {isActionsMenuOpen ? <X className="w-5 h-5" /> : <MoreVertical className="w-5 h-5" />}
                                 </button>
 
                                 {isActionsMenuOpen && dropdownPosition && createPortal(
-                                    <div ref={dropdownPortalRef} className="fixed w-56 bg-[var(--lt-card-strong)] border border-[var(--lt-border-strong)] rounded-2xl shadow-2xl overflow-hidden p-1 z-[9999]"
+                                    <div ref={dropdownPortalRef} className="fixed w-60 bg-[var(--lt-card-strong)] border border-[var(--lt-border-strong)] rounded-2xl shadow-2xl overflow-hidden p-1 z-[9999]"
                                         style={{ top: dropdownPosition.top, right: dropdownPosition.right }}
                                     >
                                         {accessNote && (
                                             <p className="px-3.5 pt-2.5 pb-2 mb-1 border-b border-[var(--lt-border)] text-xs font-medium text-[var(--lt-text-muted)]">{accessNote}</p>
-                                        )}
-                                        {(!user || list.userId !== user.uid) && (
-                                            <button
-                                                onClick={() => { toggleLike(); setIsActionsMenuOpen(false); }}
-                                                className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-[var(--lt-text)] hover:bg-[var(--lt-glass)] transition-colors text-left"
-                                            >
-                                                <Heart className={`w-4 h-4 shrink-0 ${isLiked ? 'fill-current text-pink-400' : ''}`} />
-                                                {isLiked ? 'Dejar de seguir' : 'Seguir lista'}
-                                            </button>
-                                        )}
-                                        {!list.parentListId && (
-                                            <button
-                                                onClick={() => { setIsSublistsModalOpen(true); setIsActionsMenuOpen(false); }}
-                                                className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-[var(--lt-text)] hover:bg-[var(--lt-glass)] transition-colors text-left"
-                                            >
-                                                <ListIcon className="w-4 h-4 shrink-0 text-[var(--lt-accent)]" />
-                                                Minilistas
-                                                {sublists && sublists.length > 0 && (
-                                                    <span className="ml-auto bg-[var(--lt-accent-soft)] text-[var(--lt-accent)] text-[10px] font-bold px-1.5 py-0.5 rounded-full">{sublists.length}</span>
-                                                )}
-                                            </button>
                                         )}
                                         <button
                                             onClick={() => { setIsPublicShareModalOpen(true); setIsActionsMenuOpen(false); }}
@@ -1606,6 +1566,27 @@ export const ListPage: React.FC = () => {
                                             <Share2 className="w-4 h-4 shrink-0 text-[var(--lt-accent-2)]" />
                                             Compartir
                                         </button>
+                                        {!list.parentListId && (
+                                            <button
+                                                onClick={() => { setIsSublistsModalOpen(true); setIsActionsMenuOpen(false); }}
+                                                className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-[var(--lt-text)] hover:bg-[var(--lt-glass)] transition-colors text-left"
+                                            >
+                                                <ListIcon className="w-4 h-4 shrink-0 text-[var(--lt-accent)]" />
+                                                <span className="min-w-0">Minilistas<span className="block text-xs font-normal text-[var(--lt-text-muted)]">Rankings más pequeños de esta lista</span></span>
+                                                {sublists && sublists.length > 0 && (
+                                                    <span className="ml-auto bg-[var(--lt-accent-soft)] text-[var(--lt-accent)] text-[10px] font-bold px-1.5 py-0.5 rounded-full">{sublists.length}</span>
+                                                )}
+                                            </button>
+                                        )}
+                                        {!list.parentListId && listIsPublic && (
+                                            <button
+                                                onClick={() => { setIsActionsMenuOpen(false); openRankingsPage(`/mejores/${rankingSlug(list.name)}`); }}
+                                                className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-[var(--lt-text)] hover:bg-[var(--lt-glass)] transition-colors text-left"
+                                            >
+                                                <Trophy className="w-4 h-4 shrink-0 text-[var(--lt-warning)]" />
+                                                Lo mejor por ciudad
+                                            </button>
+                                        )}
                                         {canManageList && (
                                             <>
                                                 <button
@@ -1632,64 +1613,6 @@ export const ListPage: React.FC = () => {
                     </div>
                 </div>
             </EntityHero>
-
-            {/* Map Collapsible */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 relative -mt-8 sm:-mt-12 z-40">
-                <div className="glass-card rounded-2xl overflow-hidden transition-all duration-300 shadow-2xl border border-[var(--lt-border)]">
-                    <div className="w-full p-2.5 pl-3 flex items-center justify-between text-[var(--lt-text)] bg-[var(--lt-card-strong-alpha)]">
-                        <button
-                            onClick={() => setIsMapOpen(!isMapOpen)}
-                            className="flex items-center gap-2 hover:opacity-80 transition-opacity shrink-0"
-                        >
-                            <span className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 bg-[var(--lt-accent-soft)] text-[var(--lt-accent)]">
-                                <MapIcon className="w-3.5 h-3.5" />
-                            </span>
-                            <span className="font-display font-bold text-sm whitespace-nowrap">Mapa<span className="hidden sm:inline"> de la Lista</span></span>
-                            {filteredMapItems.length > 0 && (
-                                <span className="text-xs font-medium text-[var(--lt-text-muted)] whitespace-nowrap">· {filteredMapItems.length} {filteredMapItems.length === 1 ? 'sitio' : 'sitios'}</span>
-                            )}
-                        </button>
-
-                        <div className="flex items-center justify-end gap-1 sm:gap-2 min-w-0 flex-1 ml-2">
-                            <button
-                                aria-label={isMapOpen ? 'Ocultar mapa' : 'Ver mapa'}
-                                onClick={() => setIsMapOpen(!isMapOpen)}
-                                className="flex items-center justify-center gap-1 h-8 min-w-8 px-1.5 rounded-full text-xs font-bold text-[var(--lt-text-muted)] hover:text-[var(--lt-text)] hover:bg-[var(--lt-glass)] transition-colors whitespace-nowrap shrink-0"
-                            >
-                                <span className="hidden sm:inline">{isMapOpen ? 'Ocultar' : 'Ver mapa'}</span>
-                                <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${isMapOpen ? 'rotate-180' : ''}`} />
-                            </button>
-                            <button
-                                aria-label="Ampliar mapa"
-                                onClick={() => setIsFullMapOpen(true)}
-                                className="flex items-center justify-center h-8 w-8 rounded-full text-[var(--lt-text-muted)] hover:text-[var(--lt-text)] hover:bg-[var(--lt-glass)] transition-colors shrink-0"
-                            >
-                                <Maximize2 className="w-4 h-4" />
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className={`transition-all duration-500 ease-in-out ${isMapOpen ? 'max-h-[600px] opacity-100' : 'max-h-0 opacity-0'}`}>
-                        {/* La distancia, dentro del mapa: plegado, la fila no lleva nada más. */}
-                        {isMapOpen && (
-                            <div className="flex items-center gap-2 px-3 py-2 border-t border-[var(--lt-border)] bg-[var(--lt-card-strong-alpha)]">
-                                <AreaSelect
-                                    value={areaValue}
-                                    range={range}
-                                    options={areaOptions}
-                                    onChange={handleAreaSelect}
-                                    onExplore={exploreInSearch}
-                                    nearestKm={nearestKm}
-                                />
-                            </div>
-                        )}
-                        <div className="h-[400px] w-full relative z-0">
-                            {/* Con una zona (ciudad, comunidad, país) el mapa encuadra sus sitios, no el radio. */}
-                            {isMapOpen && <MapView items={filteredMapItems} mode="list" range={effectiveArea.kind === 'near' ? range : null} smartFocus />}
-                        </div>
-                    </div>
-                </div>
-            </div>
 
             {/* Mapa a pantalla completa, como el de Inicio: solo se monta al abrirlo. */}
             <FullMapModal
@@ -1786,7 +1709,18 @@ export const ListPage: React.FC = () => {
                             )}
                         </button>
 
-                        {/* Vista: Ranking o Fotos (el mapa va en su panel) */}
+                        {/* El mapa de la Lista, a pantalla completa (con su zona dentro) */}
+                        <button
+                            type="button"
+                            onClick={() => setIsFullMapOpen(true)}
+                            aria-label="Ver mapa"
+                            className="h-9 shrink-0 flex items-center gap-1.5 px-3 rounded-full border border-[var(--lt-border)] bg-[var(--lt-glass)] text-xs font-bold text-[var(--lt-text-muted)] hover:text-[var(--lt-text)] transition-colors active:scale-95 motion-reduce:active:scale-100"
+                        >
+                            <MapIcon className="w-4 h-4" />
+                            <span className={searchOpen ? 'sr-only sm:not-sr-only' : ''}>Mapa</span>
+                        </button>
+
+                        {/* Vista: Ranking o Fotos */}
                         <div role="group" aria-label="Vista" className="ml-auto shrink-0 flex h-9 items-center rounded-full bg-[var(--lt-glass)] p-0.5 border border-[var(--lt-border)]">
                             {([
                                 { mode: 'list' as const, label: 'Ranking', icon: <ListIcon className="w-3.5 h-3.5" /> },
@@ -1797,10 +1731,12 @@ export const ListPage: React.FC = () => {
                                     type="button"
                                     onClick={() => setViewMode(mode)}
                                     aria-pressed={viewMode === mode}
+                                    aria-label={label}
+                                    title={label}
                                     className={`h-8 px-2.5 flex items-center gap-1 rounded-full text-xs font-bold transition-colors ${viewMode === mode ? 'bg-[var(--lt-accent-soft)] text-[var(--lt-accent)]' : 'text-[var(--lt-text-muted)] hover:text-[var(--lt-text)]'}`}
                                 >
                                     {icon}
-                                    <span className={searchOpen ? 'sr-only sm:not-sr-only' : ''}>{label}</span>
+                                    <span className="hidden sm:inline">{label}</span>
                                 </button>
                             ))}
                         </div>
@@ -1940,14 +1876,24 @@ export const ListPage: React.FC = () => {
                                     })}
                                 </div>
                             ) : (
+                            <>
+                            <ListPodium
+                                items={podiumItems}
+                                groupingMode={groupingMode === 'place' ? 'place' : 'dish'}
+                                listId={listId}
+                                placeFirst={listTitlePlaceFirst}
+                            />
                             <div
                                 ref={listViewRef}
-                                className="rounded-2xl overflow-hidden border border-[var(--lt-border)] bg-[var(--lt-card)] shadow-lg"
+                                className={restItems.length ? 'rounded-2xl overflow-hidden border border-[var(--lt-border)] bg-[var(--lt-card)] shadow-lg' : ''}
                                 style={{ position: 'relative', height: `${listVirtualizer.getTotalSize()}px` }}
                             >
-                                {listVirtualizer.getVirtualItems().map((virtualRow) => (
+                                {listVirtualizer.getVirtualItems().map((virtualRow) => {
+                                    const row = restItems[virtualRow.index];
+                                    if (!row) return null;
+                                    return (
                                     <div
-                                        key={filteredItems[virtualRow.index].id}
+                                        key={row.id}
                                         data-index={virtualRow.index}
                                         ref={listVirtualizer.measureElement}
                                         style={{
@@ -1960,20 +1906,22 @@ export const ListPage: React.FC = () => {
                                         className={virtualRow.index > 0 ? 'border-t border-[var(--lt-border)]' : ''}
                                     >
                                         <ListItemCard
-                                            item={filteredItems[virtualRow.index]}
-                                            rank={sortMode === 'rating' && !isPendingElement(filteredItems[virtualRow.index]) && !filteredItems[virtualRow.index].itemUnavailable && !isClosedPlaceStatus(filteredItems[virtualRow.index].placeClosedStatus) ? virtualRow.index + 1 : undefined}
-                                            pending={isPendingElement(filteredItems[virtualRow.index])}
-                                            onRate={rateActionFor(filteredItems[virtualRow.index])}
-                                            elementKey={filteredItems[virtualRow.index].id}
-                                            contextRankLabel={primaryContextRank(contextRanksById.get(filteredItems[virtualRow.index].id), effectiveArea, filteredItemsAll.length)?.label}
+                                            item={row}
+                                            rank={sortMode === 'rating' && !isPendingElement(row) && !row.itemUnavailable && !isClosedPlaceStatus(row.placeClosedStatus) ? virtualRow.index + 1 + podiumCount : undefined}
+                                            pending={isPendingElement(row)}
+                                            onRate={rateActionFor(row)}
+                                            elementKey={row.id}
+                                            contextRankLabel={primaryContextRank(contextRanksById.get(row.id), effectiveArea, filteredItemsAll.length)?.label}
                                             isGrid={false}
                                             groupingMode={groupingMode}
                                             listId={listId}
                                             placeFirst={listTitlePlaceFirst}
                                         />
                                     </div>
-                                ))}
+                                    );
+                                })}
                             </div>
+                            </>
                             )}
 
                             {/* Load More Button */}
