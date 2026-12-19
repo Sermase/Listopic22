@@ -230,18 +230,20 @@ export const BottomNav: React.FC = () => {
                     style={{ background: 'color-mix(in srgb, var(--lt-card-strong) 90%, transparent)' }}
                 >
                     {tabs.slice(0, 2).map(renderTab)}
-                    <div className="flex justify-center">
+                    <div className="flex flex-col items-center">
                         <Link
                             to="/create-review"
                             onClick={guard('escribir una reseña')}
-                            aria-label="Nueva reseña"
+                            aria-label="Valorar un plato"
                             draggable={false}
-                            className="group flex h-14 w-14 -translate-y-4 items-center justify-center rounded-full lt-on-accent transition-transform active:scale-90"
+                            className="group flex h-14 w-14 -translate-y-3 items-center justify-center rounded-full lt-on-accent transition-transform active:scale-90"
                             // El aro del color del fondo hace de «muesca» sobre la barra.
                             style={{ backgroundImage: 'var(--lt-accent-grad)', boxShadow: '0 0 0 5px var(--lt-bg), 0 10px 24px var(--lt-accent-shadow)' }}
                         >
                             <Plus className="h-7 w-7 transition-transform duration-300 group-active:rotate-90" strokeWidth={2.75} />
                         </Link>
+                        {/* Con nombre: un «+» suelto no dice para qué sirve. */}
+                        <span aria-hidden="true" className="-mt-2.5 pb-1.5 text-[10px] font-black leading-none text-[var(--lt-accent)]">Valorar</span>
                     </div>
                     {tabs.slice(2).map(renderTab)}
                 </div>

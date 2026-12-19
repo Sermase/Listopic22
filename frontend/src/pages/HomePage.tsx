@@ -29,7 +29,8 @@ import { PlacePhotoPlaceholder } from '../components/PlacePhotoPlaceholder';
 import { FeaturedListCard } from '../components/home/FeaturedListCard';
 import { FeaturedContestCard, type FeaturedContestData } from '../components/home/FeaturedContestCard';
 import { contestDatesLabel, contestPhase, featureScopeLabel, isFeaturedContestFor, type ContestCandidate, type ContestListLike } from '../lib/contest';
-import { HomeRanking, type RankingRow } from '../components/home/HomeRanking';
+import { type RankingRow } from '../components/home/HomeRanking';
+import { HomeEssentials, HowItWorks, type HomeListTile } from '../components/home/HomeEssentials';
 import { formatDistance } from '../utils/formatDistance';
 import { HomeFeedCard } from '../components/home/HomeFeedCard';
 import { buildSoulmateFeed } from '../lib/soulmateFeed';
@@ -233,6 +234,8 @@ export const HomePage: React.FC = () => {
     }, [area]);
 
     const [isMapOpen, setIsMapOpen] = useState(false);
+    // «Más ideas»: mapa, tu zona, colegas y carruseles; plegado para no saturar.
+    const [showMore, setShowMore] = useState(false);
     const [gateLoading, setGateLoading] = useState(true);
     const [showProfileGate, setShowProfileGate] = useState(false);
     const [profileGateReason, setProfileGateReason] = useState<'missing_or_invalid' | 'claim_conflict' | null>(null);
@@ -1363,6 +1366,17 @@ export const HomePage: React.FC = () => {
         distanceLabel: location && place.lat && place.lng ? formatDistance(calculateDistance(place.lat, place.lng)) : undefined,
     })), [filteredPlaces, location, calculateDistance]);
 
+    // Listas para «¿Qué te apetece?»: las públicas con más movimiento cerca, sin minilistas.
+    const essentialLists = useMemo<HomeListTile[]>(() => listCarouselItems
+        .filter((list: any) => !list.isSublist && !list.parentListId)
+        .map((list: any) => ({
+            id: list.id,
+            name: list.name,
+            imageUrl: list.thumbnailUrl || list.mainImageUrl || list.photoUrl || list.coverUrl || list.imageUrl || undefined,
+            reviews: toSafeNumber(list.reviewsInRangeCount ?? list.reviewCount ?? list.reviewsCount),
+        })), [listCarouselItems]);
+    const exploreMore = activeTab === 'explore' && showMore;
+
     const homeFeeds = useMemo(() => buildHomeFeeds({
         reviews: reviewsInRange as unknown as HomeFeedReview[],
         // Los sitios sacados de reseñas los reconstruye homeFeeds con reseñas ya limpias.
@@ -1495,7 +1509,7 @@ export const HomePage: React.FC = () => {
                         <div className="inline-flex bg-white/5 backdrop-blur-xl p-1.5 rounded-full border border-white/10 shadow-inner">
                             <button
                                 onClick={() => setActiveTab('explore')}
-                                className={`relative px-8 py-2.5 rounded-full text-sm font-bold transition-all duration-300 ${activeTab === 'explore'
+                                className={`relative px-6 py-2 rounded-full text-sm font-bold transition-all duration-300 ${activeTab === 'explore'
                                     ? 'text-white scale-100'
                                     : 'text-gray-400 hover:text-white hover:bg-white/10 scale-[0.98]'
                                     }`}
@@ -1505,7 +1519,7 @@ export const HomePage: React.FC = () => {
                             </button>
                             <button
                                 onClick={() => setActiveTab('news')}
-                                className={`relative px-8 py-2.5 rounded-full text-sm font-bold transition-all duration-300 ${activeTab === 'news'
+                                className={`relative px-6 py-2 rounded-full text-sm font-bold transition-all duration-300 ${activeTab === 'news'
                                     ? 'text-white scale-100'
                                     : 'text-gray-400 hover:text-white hover:bg-white/10 scale-[0.98]'
                                     }`}
@@ -1545,8 +1559,57 @@ export const HomePage: React.FC = () => {
                         </div>
                     )}
 
-                    {/* Map Collapsible */}
+                    {/* Lo esencial: listas, sitios cerca y platos cerca. El resto, en «Más ideas». */}
                     {activeTab === 'explore' && (
+                        <div className="mx-auto mt-2 w-full max-w-4xl">
+                            <HowItWorks />
+                            <div className="mt-6">
+                                <HomeEssentials
+                                    lists={essentialLists}
+                                    places={rankedPlaces}
+                                    dishes={rankedDishes}
+                                    loading={loadingReviews || loadingLists}
+                                    listsLink={buildCarouselSearchLink('lists', 'most_reviewed')}
+                                    placesLink={buildCarouselSearchLink('places', 'rating')}
+                                    dishesLink={buildCarouselSearchLink('items', 'top_rated')}
+                                    areaControl={(
+                                        <AreaSelect
+                                            value={areaFilter.kind === 'near' ? `r:${(location && range) || 'all'}` : encodeArea(areaFilter)}
+                                            range={range}
+                                            options={areaOptions}
+                                            onChange={handleAreaSelect}
+                                            onExplore={() => navigate(exploreSearchUrl({ zone: areaFilter.kind === 'near' ? null : { level: areaFilter.kind, value: areaFilter.value } }))}
+                                        />
+                                    )}
+                                />
+                            </div>
+                            {widenedRange !== undefined && chosenRange !== null && !showMore && (
+                                <p className="mt-2 px-1 text-xs font-medium text-[var(--lt-text-muted)]">
+                                    🔭 Poco a {formatRangeKm(chosenRange)}: te enseño hasta {widenedRange === null ? 'cualquier distancia' : formatRangeKm(widenedRange)}.
+                                </p>
+                            )}
+                            <div className="mt-8 grid grid-cols-2 gap-2.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsMapOpen(true)}
+                                    className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] py-3 text-sm font-bold text-[var(--lt-text)]"
+                                >
+                                    <MapIcon className="h-4 w-4 text-[var(--lt-accent)]" /> Ver mapa
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowMore((v) => !v)}
+                                    aria-expanded={showMore}
+                                    className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] py-3 text-sm font-bold text-[var(--lt-text)]"
+                                >
+                                    ✨ {showMore ? 'Menos ideas' : 'Más ideas'}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Map Collapsible */}
+                    {activeTab === 'explore' && (showMore || isMapOpen) && (
                         <div className="max-w-4xl mx-auto mt-6">
                             <div className="bg-[var(--lt-card)] border border-[var(--lt-border)] rounded-2xl overflow-hidden backdrop-blur-xl transition-all duration-300">
                                 <div className="w-full p-3 flex items-center justify-between text-[var(--lt-text-muted)]">
@@ -1599,7 +1662,7 @@ export const HomePage: React.FC = () => {
                     )}
 
                     {/* Aviso cuando la Home ha ampliado el radio porque cerca había poco */}
-                    {activeTab === 'explore' && widenedRange !== undefined && chosenRange !== null && (
+                    {exploreMore && widenedRange !== undefined && chosenRange !== null && (
                         <p className="max-w-4xl mx-auto mt-2 px-1 text-xs font-medium text-[var(--lt-text-muted)]">
                             🔭 Poco a {formatRangeKm(chosenRange)}: te enseño hasta {widenedRange === null ? 'cualquier distancia' : formatRangeKm(widenedRange)}.
                         </p>
@@ -1619,21 +1682,9 @@ export const HomePage: React.FC = () => {
                     {activeTab === 'explore' && <SponsoredHomeSpotlight />}
                     {activeTab === 'explore' && <SponsoredItemsCarousel className="mx-auto mt-6 w-full max-w-4xl" />}
 
-                    {/* Portada y ranking: lo primero que se ve al bajar */}
-                    {activeTab === 'explore' && (
-                        <div className="max-w-4xl mx-auto mt-6 mb-8 space-y-8">
-                            <HomeRanking
-                                dishes={rankedDishes}
-                                places={rankedPlaces}
-                                dishesLink={buildCarouselSearchLink('items', 'top_rated')}
-                                placesLink={buildCarouselSearchLink('places', 'rating')}
-                                loading={loadingReviews}
-                            />
-                        </div>
-                    )}
 
                     {/* «Tu zona esta semana» y «Tus colegas»: después del ranking, que es lo esencial. */}
-                    {activeTab === 'explore' && !loadingReviews && (
+                    {exploreMore && !loadingReviews && (
                         <div className="mx-auto mb-8 w-full max-w-4xl space-y-5">
                             <ZoneWeekCard week={zoneWeek} scope={zoneScope} partial={zoneWeekPartial} />
                             <FriendsRow bites={friendBites} now={nowMs} onViewAll={() => { setActiveTab('news'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
@@ -1643,7 +1694,7 @@ export const HomePage: React.FC = () => {
                     <div className="max-w-[95%] mx-auto space-y-1">
 
 
-                        {activeTab === 'explore' && (<>
+                        {exploreMore && (<>
                             {/* Carruseles nuevos (lib/homeFeeds): en tu zona y rotando cada día. */}
                             {homeFeeds.feeds.filter((feed) => HOME_FEEDS_VISIBLE[feed.id] ?? false).map((feed) => {
                                 const look = HOME_FEED_LOOK[feed.id] ?? HOME_FEED_LOOK.default;

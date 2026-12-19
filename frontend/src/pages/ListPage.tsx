@@ -6,6 +6,7 @@ import { useParams, Link, useLocation as useRouterLocation, useNavigate } from '
 import { Map as MapIcon, List as ListIcon, Plus, Heart, SlidersHorizontal, Clock, Search, ChevronDown, Store, Lock, Share2, ChevronRight, Edit3, ArrowLeft, MoreVertical, X, LayoutGrid, Trophy, SearchX, Maximize2 } from 'lucide-react';
 import { FullMapModal } from '../components/map/FullMapModal';
 import { MarqueeText } from '../components/ui/MarqueeText';
+import { PageKind } from '../components/ui/KindTag';
 import { listDetailsQueryKey, useListDetails } from '../hooks/useListDetails';
 import { useQueryClient } from '@tanstack/react-query';
 import { ContestPanel, type ContestShow } from '../components/ContestPanel';
@@ -1448,6 +1449,7 @@ export const ListPage: React.FC = () => {
                 <div className="lt-entity-hero-title w-full">
 
                     {/* Title & description */}
+                    <PageKind kind="list" hint={list.parentListId ? 'Minilista: un ranking más pequeño dentro de una lista' : 'El ranking de un plato: el mejor, arriba'} />
                     <h1 className="text-2xl sm:text-4xl md:text-5xl font-display font-bold text-[var(--lt-hero-title)] leading-tight mb-1">
                         {list.name}
                     </h1>

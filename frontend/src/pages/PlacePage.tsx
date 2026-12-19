@@ -57,6 +57,8 @@ import { PlaceSectionHeader } from '../components/place/PlaceSectionHeader';
 import { DishRateButton } from '../components/place/DishRateButton';
 import { DishQuickSheet, type DishQuickSheetDish } from '../components/place/DishQuickSheet';
 import { MarqueeText } from '../components/ui/MarqueeText';
+import { KindTag, PageKind } from '../components/ui/KindTag';
+import { DishArtTile } from '../components/home/DishArt';
 import { PlaceOfferCard } from '../components/business/sponsored/PlaceOfferCard';
 import { heroStyleOf } from '../components/business/visual/heroStyles';
 import { cn } from '../lib/utils';
@@ -886,6 +888,27 @@ export const PlacePage: React.FC = () => {
             : 'bg-[var(--lt-card)] border-[var(--lt-border)] text-[var(--lt-text-muted)] hover:text-[var(--lt-text)] hover:border-[var(--lt-border-strong)]',
     );
     const activeTabStyle: React.CSSProperties = { backgroundImage: 'var(--lt-accent-grad)', boxShadow: '0 4px 14px 0 var(--lt-accent-shadow)' };
+    // «Sus platos»: los valorados, con foto, nada más entrar. Abren la misma ficha que La Carta.
+    const dishStrip = dishes.filter((dish) => dish.count > 0 && !dish.unavailable).slice(0, 12);
+    const openDishSheet = (dish: (typeof dishes)[number]) => {
+        const official = place.hasBusinessPro
+            ? (officialItemsById.get(dish.itemId) ?? place.officialItemData?.[dish.name.trim().toLowerCase()])
+            : undefined;
+        const contestItem = officialItemsById.get(dish.itemId);
+        setQuickDish({
+            name: dish.name,
+            itemIds: [dish.itemId],
+            photo: dish.photo,
+            rating: dish.avg,
+            reviewCount: dish.count,
+            price: official?.price,
+            description: official?.description ?? contestItem?.description,
+            group: official?.group,
+            discount: official?.discount,
+            available: dish.unavailable ? false : official?.available,
+            listId: dish.listId,
+        });
+    };
 
     return (
         <div className="min-h-screen bg-[var(--lt-bg)] pb-24 md:pb-20">
@@ -902,6 +925,7 @@ export const PlacePage: React.FC = () => {
 
                         {/* Title & Info */}
                         <div className="lt-entity-hero-title flex-1">
+                            <PageKind kind="place" hint="Un bar o restaurante: aquí ves sus platos con nota" />
                             <h1 className={cn('text-3xl sm:text-4xl md:text-6xl font-display font-bold text-[var(--lt-hero-title)] mb-2 leading-tight line-clamp-2', heroStyle.title)}>
                                 {place.name}
                             </h1>
@@ -988,6 +1012,46 @@ export const PlacePage: React.FC = () => {
 
             {/* Main Content: Flex Col on Mobile (Order control), Grid on Desktop */}
             <main className="max-w-7xl mx-auto px-4 sm:px-6 relative -mt-8 sm:-mt-12 z-20 flex flex-col lg:grid lg:grid-cols-12 gap-8">
+
+                {/* Sus platos: lo primero, con foto, para entender de un vistazo qué se come aquí. */}
+                {dishStrip.length > 0 && (
+                    <section aria-label="Sus platos" className="order-first min-w-0 lg:col-span-12">
+                        <div className="mb-2 flex items-end justify-between gap-3">
+                            <div className="min-w-0">
+                                <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--lt-text)]">
+                                    <KindTag kind="dish" size="md" label={dishStrip.length === 1 ? 'Su plato' : 'Sus platos'} />
+                                    <span className="text-sm font-semibold text-[var(--lt-text-muted)]">{dishStrip.length}</span>
+                                </h2>
+                                <p className="mt-0.5 text-xs font-medium text-[var(--lt-text-muted)]">Toca uno para ver su nota, fotos y reseñas.</p>
+                            </div>
+                        </div>
+                        <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 hide-scrollbar sm:mx-0 sm:px-0">
+                            {dishStrip.map((dish) => (
+                                <button
+                                    key={dish.itemId}
+                                    type="button"
+                                    onClick={() => openDishSheet(dish)}
+                                    className="group w-36 shrink-0 snap-start overflow-hidden rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card-strong)] text-left shadow-lg transition-transform active:scale-[0.98]"
+                                >
+                                    <span className="relative block aspect-square overflow-hidden bg-[var(--lt-card)]">
+                                        {dish.photo ? (
+                                            <ProgressiveImage src={dish.photo} alt="" containerClassName="h-full w-full" className="h-full w-full object-cover" fallback={<DishArtTile names={[dish.name]} />} />
+                                        ) : (
+                                            <DishArtTile names={[dish.name]} />
+                                        )}
+                                        <span className="absolute bottom-1.5 right-1.5 min-w-[2.4rem] rounded-full px-2 py-0.5 text-center font-display text-sm font-bold tabular-nums shadow" style={scoreBadgeStyle(dish.avg)}>
+                                            {dish.avg.toFixed(1)}
+                                        </span>
+                                    </span>
+                                    <span className="block p-2.5">
+                                        <span className="line-clamp-2 text-sm font-bold leading-tight text-[var(--lt-text)]">{dish.name}</span>
+                                        <span className="mt-0.5 block text-[11px] font-medium text-[var(--lt-text-muted)]">{dish.count} {dish.count === 1 ? 'reseña' : 'reseñas'}</span>
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                    </section>
+                )}
 
                 {/* Sidebar (Right on Desktop, Top on Mobile) */}
                 {/* Order-1 on Mobile -> Renders FIRST. lg:order-last -> Renders RIGHT. */}

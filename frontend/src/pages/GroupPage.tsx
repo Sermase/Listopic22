@@ -5,6 +5,7 @@ import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { MessageSquare, MapPin, List as ListIcon, Plus, X, Camera, Bookmark, Share2, Flag, Image as ImageIcon, ZoomIn, LayoutGrid, Rows3, ChevronUp, ChevronRight, Star, BarChart3, MoreHorizontal } from 'lucide-react';
 import { MarqueeText } from '../components/ui/MarqueeText';
+import { PageKind } from '../components/ui/KindTag';
 import { scoreBadgeStyle } from '../lib/scoreScale';
 import { Lightbox } from '../components/Lightbox';
 import { ProgressiveImage } from '../components/ProgressiveImage';
@@ -725,6 +726,7 @@ export const GroupPage: React.FC = () => {
 
                         {/* Title & Place Info */}
                         <div className="lt-entity-hero-title flex-1">
+                            <PageKind kind="dish" hint="Un plato de un sitio: su nota, fotos y reseñas" />
                             <h1 className="text-3xl sm:text-4xl md:text-6xl font-display font-bold text-[var(--lt-hero-title)] mb-2 leading-tight line-clamp-2">{decodedName}</h1>
                             {placeClosedStatus && (
                                 <div className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold mb-2 mr-2 border backdrop-blur-md ${placeClosedStatus === 'permanently_closed'
