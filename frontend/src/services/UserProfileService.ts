@@ -1,3 +1,4 @@
+import { cleanUserText } from '../lib/safeText';
 import {
     doc,
     getDoc,
@@ -342,11 +343,11 @@ export const completeUserProfileSetup = async (
     }
 
     const normalizedUsername = normalizeUsername(username);
-    const displayName = formData.displayName.trim() || username;
-    const name = formData.name.trim();
-    const surnames = formData.surnames.trim();
-    const location = formData.location.trim();
-    const bio = formData.bio.trim();
+    const displayName = cleanUserText(formData.displayName, { maxLength: 60 }) || username;
+    const name = cleanUserText(formData.name, { maxLength: 60 });
+    const surnames = cleanUserText(formData.surnames, { maxLength: 80 });
+    const location = cleanUserText(formData.location, { maxLength: 80 });
+    const bio = cleanUserText(formData.bio, { multiline: true, maxLength: 1000 });
 
     const profileData = {
         username,
@@ -453,11 +454,11 @@ export const updateUserProfilePreferences = async (
     }
 
     const normalizedUsername = normalizeUsername(username);
-    const displayName = data.displayName.trim() || username;
-    const name = data.name.trim();
-    const surnames = data.surnames.trim();
-    const location = data.location.trim();
-    const bio = data.bio.trim();
+    const displayName = cleanUserText(data.displayName, { maxLength: 60 }) || username;
+    const name = cleanUserText(data.name, { maxLength: 60 });
+    const surnames = cleanUserText(data.surnames, { maxLength: 80 });
+    const location = cleanUserText(data.location, { maxLength: 80 });
+    const bio = cleanUserText(data.bio, { multiline: true, maxLength: 1000 });
 
     await setDoc(userRef, {
         username,

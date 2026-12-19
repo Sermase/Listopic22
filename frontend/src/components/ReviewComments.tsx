@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { cleanUserText } from '../lib/safeText';
 import { useAuth } from '../context/AuthContext';
 import { collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, deleteDoc, doc, getDoc, limit } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -75,7 +76,7 @@ export const ReviewComments: React.FC<ReviewCommentsProps> = ({ listId, reviewId
                 userId: user.uid,
                 userName: commentAuthorName,
                 userPhoto: commentAuthorPhoto,
-                text: newComment.trim(),
+                text: cleanUserText(newComment, { multiline: true, maxLength: 2000 }),
                 createdAt: serverTimestamp()
             });
             setNewComment('');

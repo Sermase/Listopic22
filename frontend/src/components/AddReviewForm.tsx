@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { cleanUserText } from '../lib/safeText';
 import { HelpTip } from './HelpTip';
 import { createPortal } from 'react-dom';
 import { moveVisitedPlace } from '../lib/visitArchives';
@@ -888,9 +889,9 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                 authorUserType: userProfile?.userType ?? [],
 
                 // Item details
-                itemName: itemName.trim(),
-                itemNameLower: itemName.trim().toLowerCase(),
-                comment: comment.trim(),
+                itemName: cleanUserText(itemName, { maxLength: 150 }),
+                itemNameLower: cleanUserText(itemName, { maxLength: 150 }).toLowerCase(),
+                comment: cleanUserText(comment, { multiline: true, maxLength: 2000 }),
                 overallRating,
                 scores: criteriaScores,
 
