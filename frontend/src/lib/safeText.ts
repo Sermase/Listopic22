@@ -13,9 +13,10 @@ const INVISIBLE = /[\u00AD\u061C\u180E\u200B\u200C\u200E\u200F\u202A-\u202E\u206
 // Uso privado: símbolos que cada sistema pinta distinto (o como cuadritos).
 const PRIVATE_USE = /[\p{Co}]/gu;
 // Bloques que no deben dejar ni su contenido.
-const DANGEROUS_BLOCKS = /<\s*(script|style|iframe|object|embed|svg|math|template)\b[\s\S]*?<\s*\/\s*\1\s*>/gi;
-// Cualquier etiqueta HTML (<b>, </div>, <img onerror=…>, <!-- -->). «<3» o «a < b» se quedan.
-const TAGS = /<\s*\/?\s*[a-z!][^<>]*>/gi;
+const DANGEROUS_BLOCKS = /<(script|style|iframe|object|embed|svg|math|template)\b[\s\S]*?<\/\1\s*>/gi;
+// Etiquetas HTML (<b>, </div>, <img onerror=…>, <!-- -->): el nombre va pegado al «<»,
+// así que «<3», «a < b» o «a < b y c > d» se quedan.
+const TAGS = /<!--[\s\S]*?-->|<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>|<![a-z][^<>]*>/gi;
 // Más de 2 marcas combinadas seguidas = «zalgo». Las tildes y los emojis usan 1–2.
 const ZALGO = /(\p{M}{2})\p{M}+/gu;
 

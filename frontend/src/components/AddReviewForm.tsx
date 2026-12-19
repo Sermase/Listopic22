@@ -691,7 +691,8 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
             return;
         }
 
-        if (!itemName.trim()) {
+        const cleanItemName = cleanUserText(itemName, { maxLength: 150 });
+        if (!cleanItemName) {
             setError("El nombre del item es obligatorio");
             return;
         }
@@ -726,7 +727,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
         if (selectedPlaceId && reviewListId) {
             const fresh = await fetchOwnReviewsAtPlace(reviewListId, selectedPlaceId, user.uid).catch(() => []);
             const duplicate = findSameElementReview(
-                { userId: user.uid, listId: reviewListId, sublistId: reviewSublistId, visibility: reviewVisibility, placeId: selectedPlaceId, itemName, contestEntry },
+                { userId: user.uid, listId: reviewListId, sublistId: reviewSublistId, visibility: reviewVisibility, placeId: selectedPlaceId, itemName: cleanItemName, contestEntry },
                 fresh,
                 editReviewId,
             );
@@ -889,8 +890,8 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                 authorUserType: userProfile?.userType ?? [],
 
                 // Item details
-                itemName: cleanUserText(itemName, { maxLength: 150 }),
-                itemNameLower: cleanUserText(itemName, { maxLength: 150 }).toLowerCase(),
+                itemName: cleanItemName,
+                itemNameLower: cleanItemName.toLowerCase(),
                 comment: cleanUserText(comment, { multiline: true, maxLength: 2000 }),
                 overallRating,
                 scores: criteriaScores,

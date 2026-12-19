@@ -9,6 +9,7 @@ describe('cleanUserText', () => {
     });
 
     it('respeta emojis, acentos, ñ y comparaciones', () => {
+        expect(cleanUserText('a < b y c > d')).toBe('a < b y c > d');
         const text = 'Ñam 😋🍕 la croqueta de jamón es <3 y 4 < 5 👨‍👩‍👧 1️⃣ 👍🏽';
         expect(cleanUserText(text)).toBe(text);
     });
