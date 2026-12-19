@@ -95,8 +95,8 @@ export const ListPodium: React.FC<ListPodiumProps> = ({ items, groupingMode, lis
                 const cardClass = cn(
                     'lt-media-card group relative isolate block overflow-hidden rounded-2xl border bg-[var(--lt-card-strong)] shadow-lg',
                     first
-                        ? (photo ? 'aspect-[16/10]' : 'aspect-[2/1]') + ' border-amber-300/70 ring-1 ring-amber-300/40 sm:aspect-[4/5]'
-                        : (photo ? 'aspect-[4/5]' : 'aspect-[1/1]') + ' border-[var(--lt-border)] sm:aspect-[4/5]',
+                        ? (photo ? 'aspect-[16/10]' : 'aspect-[2/1]') + ' border-amber-300/70 ring-1 ring-amber-300/40 sm:aspect-[4/3]'
+                        : (photo ? 'aspect-[4/5]' : 'aspect-[1/1]') + ' border-[var(--lt-border)] sm:aspect-[4/3]',
                 );
                 return (
                     <li key={item.id} className={cn(first && items.length === 3 && 'col-span-2 sm:col-span-1')}>
