@@ -47,6 +47,8 @@ test('carrusel de almas gemelas en Inicio', async ({ page, errors }) => {
   });
   await login(page, 'ana');
   await page.goto('/');
+  // Los carruseles van plegados en «Más ideas»: Inicio enseña solo lo esencial.
+  await page.getByRole('button', { name: 'Más ideas' }).click();
   const title = page.getByText('Les encantó', { exact: true });
   await expect(title).toBeVisible({ timeout: 20_000 });
   await title.scrollIntoViewIfNeeded();
