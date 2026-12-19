@@ -888,9 +888,37 @@ export const PlacePage: React.FC = () => {
             : 'bg-[var(--lt-card)] border-[var(--lt-border)] text-[var(--lt-text-muted)] hover:text-[var(--lt-text)] hover:border-[var(--lt-border-strong)]',
     );
     const activeTabStyle: React.CSSProperties = { backgroundImage: 'var(--lt-accent-grad)', boxShadow: '0 4px 14px 0 var(--lt-accent-shadow)' };
+    // Ficha de un plato de la carta oficial (con ingredientes y alérgenos): La Carta y «Sus platos».
+    type MenuItem = NonNullable<typeof sectionedMenu>[number]['items'][number];
+    const openMenuItemSheet = (item: MenuItem, itemListId: string | undefined) => {
+        setQuickDish({
+            name: item.name,
+            itemIds: [item.id, ...item.keys],
+            photo: item.photo,
+            rating: item.rating,
+            reviewCount: item.reviewCount,
+            price: item.price,
+            description: item.description,
+            ingredients: item.ingredients,
+            discount: item.discount,
+            available: item.available,
+            listId: itemListId,
+            allergens: item.allergens.length > 0 ? item.allergens.map((allergen) => (
+                <span key={allergen} className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-xs text-gray-300" title={allergenLabel(allergen)}>
+                    <EmojiLabel {...storedTextChip(findOptionByValue(ALLERGEN_OPTIONS, allergen), allergenLabel(allergen))} />
+                </span>
+            )) : undefined,
+        });
+    };
     // «Sus platos»: los valorados, con foto, nada más entrar. Abren la misma ficha que La Carta.
     const dishStrip = dishes.filter((dish) => dish.count > 0 && !dish.unavailable).slice(0, 12);
     const openDishSheet = (dish: (typeof dishes)[number]) => {
+        // Si está en la carta oficial, la misma ficha que La Carta (no se pierden ingredientes ni alérgenos).
+        const menuItem = sectionedMenu?.flatMap((section) => section.items).find((item) => item.id === dish.itemId || item.keys.includes(dish.itemId));
+        if (menuItem) {
+            openMenuItemSheet(menuItem, dish.listId ?? dishListIdByKey.get(menuItem.id));
+            return;
+        }
         const official = place.hasBusinessPro
             ? (officialItemsById.get(dish.itemId) ?? place.officialItemData?.[dish.name.trim().toLowerCase()])
             : undefined;
@@ -2027,24 +2055,7 @@ export const PlacePage: React.FC = () => {
                                                     <div key={item.id} className="flex items-center transition-colors hover:bg-[var(--lt-card)]">
                                                         <button
                                                             type="button"
-                                                            onClick={() => setQuickDish({
-                                                                name: item.name,
-                                                                itemIds: [item.id, ...item.keys],
-                                                                photo: item.photo,
-                                                                rating: item.rating,
-                                                                reviewCount: item.reviewCount,
-                                                                price: item.price,
-                                                                description: item.description,
-                                                                ingredients: item.ingredients,
-                                                                discount: item.discount,
-                                                                available: item.available,
-                                                                listId: itemListId,
-                                                                allergens: item.allergens.length > 0 ? item.allergens.map((allergen) => (
-                                                                    <span key={allergen} className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-xs text-gray-300" title={allergenLabel(allergen)}>
-                                                                        <EmojiLabel {...storedTextChip(findOptionByValue(ALLERGEN_OPTIONS, allergen), allergenLabel(allergen))} />
-                                                                    </span>
-                                                                )) : undefined,
-                                                            })}
+                                                            onClick={() => openMenuItemSheet(item, itemListId)}
                                                             className="flex flex-1 min-w-0 items-center gap-3 sm:gap-4 pl-4 sm:pl-5 pr-2 py-3 text-left"
                                                         >
                                                             {content}

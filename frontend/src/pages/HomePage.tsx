@@ -1108,7 +1108,8 @@ export const HomePage: React.FC = () => {
         });
     }, [filteredLists, reviewsInRange, range]);
 
-    const listCarouselItems = useMemo(() => {
+    // Todas las candidatas ordenadas; el carrusel antiguo se queda con 10 e Inicio filtra antes de cortar.
+    const listCandidates = useMemo(() => {
         const byId = new Map<string, any>();
 
         listsWithRangeStats.forEach((list: any) => {
@@ -1167,9 +1168,9 @@ export const HomePage: React.FC = () => {
             .sort((a: any, b: any) =>
                 toSafeNumber(b.reviewsInRangeCount ?? b.reviewCount ?? b.reviewsCount) -
                 toSafeNumber(a.reviewsInRangeCount ?? a.reviewCount ?? a.reviewsCount)
-            )
-            .slice(0, 10);
+            );
     }, [listsWithRangeStats, reviewsInRange]);
+    const listCarouselItems = useMemo(() => listCandidates.slice(0, 10), [listCandidates]);
 
     const surpriseCandidates = useMemo(() => {
         type SurpriseCandidate = {
@@ -1367,14 +1368,15 @@ export const HomePage: React.FC = () => {
     })), [filteredPlaces, location, calculateDistance]);
 
     // Listas para «¿Qué te apetece?»: las públicas con más movimiento cerca, sin minilistas.
-    const essentialLists = useMemo<HomeListTile[]>(() => listCarouselItems
+    const essentialLists = useMemo<HomeListTile[]>(() => listCandidates
         .filter((list: any) => !list.isSublist && !list.parentListId)
+        .slice(0, 12)
         .map((list: any) => ({
             id: list.id,
             name: list.name,
             imageUrl: list.thumbnailUrl || list.mainImageUrl || list.photoUrl || list.coverUrl || list.imageUrl || undefined,
             reviews: toSafeNumber(list.reviewsInRangeCount ?? list.reviewCount ?? list.reviewsCount),
-        })), [listCarouselItems]);
+        })), [listCandidates]);
     const exploreMore = activeTab === 'explore' && showMore;
 
     const homeFeeds = useMemo(() => buildHomeFeeds({
