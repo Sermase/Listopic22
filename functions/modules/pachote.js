@@ -11,6 +11,7 @@ const logger = require('firebase-functions/logger');
 const { initializeApp, getApps } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { fromDocument, fromFields } = require('./lib/firestore-rest');
 
 const OLD_PROJECT = 'pachote-78042';
@@ -19,6 +20,21 @@ const ROLES = ['admin', 'editor', 'viewer'];
 
 const db = getFirestore();
 const oldAuth = () => getAuth(getApps().find((a) => a.name === 'pachote-antiguo') || initializeApp({ projectId: OLD_PROJECT }, 'pachote-antiguo'));
+
+// Añade grupos (y el perfil, si la cuenta no tiene) a pachoteUsers/{uid}.
+// OJO: con merge, un mapa vacío ({ groups: {} }) NO se mezcla: sustituye al que
+// hay. Así se borraba la lista de grupos de la cuenta cada vez que alguien
+// entraba desde un navegador sin grupos. Lo que no trae nada no se escribe.
+async function addToUser(uid, gids, prevGroups, prevProfile) {
+  const uref = db.doc(`pachoteUsers/${uid}`);
+  const mine = (await uref.get()).data() || {};
+  const patch = {};
+  if (gids.length) {
+    patch.groups = Object.fromEntries(gids.map((g) => [g, mine.groups?.[g] || prevGroups?.[g] || { joined: Date.now() }]));
+  }
+  if (prevProfile && Object.keys(prevProfile).length && !mine.profile) patch.profile = prevProfile;
+  if (Object.keys(patch).length) await uref.set(patch, { merge: true });
+}
 
 function oldReader(token) {
   const call = (path) => fetch(OLD_BASE + path, { headers: { Authorization: `Bearer ${token}` } });
@@ -103,12 +119,7 @@ const pachoteMigrate = onCall({ timeoutSeconds: 120 }, async (request) => {
     }
   }
 
-  const uref = db.doc(`pachoteUsers/${uid}`);
-  const mine = (await uref.get()).data() || {};
-  await uref.set({
-    groups: Object.fromEntries(moved.map((g) => [g, mine.groups?.[g] || { joined: Date.now() }])),
-    ...(me?.profile && !mine.profile ? { profile: me.profile } : {}),
-  }, { merge: true });
+  await addToUser(uid, moved, null, me?.profile);
   await db.doc(`pachoteLegacy/${oldUid}`).set({ uid, groups: moved, at: FieldValue.serverTimestamp() }, { merge: true });
   logger.info('pachoteMigrate', { groups: moved.length, copied });
   return { groups: moved.length, copied };
@@ -139,14 +150,28 @@ const pachoteAdopt = onCall(async (request) => {
     await aref.set({ role, memberId: cur?.memberId || old.memberId || null, joined: cur?.joined || old.joined || Date.now(), label: String(old.label || '').slice(0, 80) }, { merge: true });
     moved.push(gid);
   }
-  const uref = db.doc(`pachoteUsers/${uid}`);
-  const mine = (await uref.get()).data() || {};
-  await uref.set({
-    groups: Object.fromEntries(moved.map((g) => [g, mine.groups?.[g] || prev.groups[g] || { joined: Date.now() }])),
-    ...(prev.profile && !mine.profile ? { profile: prev.profile } : {}),
-  }, { merge: true });
+  await addToUser(uid, moved, prev.groups, prev.profile);
   return { groups: moved.length };
 });
+
+// La lista de grupos de cada cuenta sale de sus accesos: al entrar en un grupo
+// se añade y al salir (o si un administrador quita el acceso) se quita. Mira
+// cómo está el acceso ahora, no lo que dice el evento, por si llegan desordenados.
+async function syncUserGroup(gid, uid) {
+  const aref = db.doc(`pachoteGroups/${gid}/access/${uid}`);
+  const uref = db.doc(`pachoteUsers/${uid}`);
+  await db.runTransaction(async (tx) => {
+    const access = await tx.get(aref);
+    const user = await tx.get(uref);
+    const listed = Boolean(user.data()?.groups?.[gid]);
+    if (access.exists && !listed) {
+      tx.set(uref, { groups: { [gid]: { joined: access.data().joined || Date.now() } } }, { merge: true });
+    } else if (!access.exists && listed) {
+      tx.update(uref, { [`groups.${gid}`]: FieldValue.delete() });
+    }
+  });
+}
+const pachoteSyncList = onDocumentWritten('pachoteGroups/{gid}/access/{uid}', (event) => syncUserGroup(event.params.gid, event.params.uid));
 
 // «Bote a pachas» y las cuentas del chat abren Pachote ya con la cuenta de
 // Listopic: token propio de esa misma cuenta (caduca en una hora), que Pachote
@@ -166,4 +191,4 @@ const pachoteHandoff = onCall(async (request) => {
   }
 });
 
-module.exports = { pachoteMigrate, pachoteAdopt, pachoteHandoff };
+module.exports = { pachoteMigrate, pachoteAdopt, pachoteHandoff, pachoteSyncList };

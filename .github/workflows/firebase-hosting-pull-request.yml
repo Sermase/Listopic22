@@ -97,11 +97,14 @@ jobs:
       - name: Navegador de Playwright
         run: npx playwright install --with-deps chromium
         working-directory: e2e
+      - name: Pachote (sus pruebas de cuentas y grupos usan la app de verdad)
+        run: git clone --depth 1 https://github.com/Sermase/Pachote.git "$RUNNER_TEMP/pachote"
       - name: E2E (build en modo emuladores + emuladores + Playwright)
         run: npm test
         working-directory: e2e
         env:
           CI: true
+          PACHOTE_DIR: ${{ runner.temp }}/pachote/public
       - name: Informe de Playwright
         if: failure()
         uses: actions/upload-artifact@v4
