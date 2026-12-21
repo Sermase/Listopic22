@@ -60,7 +60,8 @@ function resolveValue(current, value) {
 
 function mergeInto(target, patch) {
   Object.entries(patch).forEach(([key, value]) => {
-    if (isPlainObject(value) && isPlainObject(target[key])) {
+    // Como en Firestore: un mapa vacío no se mezcla, sustituye al que había.
+    if (isPlainObject(value) && Object.keys(value).length && isPlainObject(target[key])) {
       mergeInto(target[key], value);
       return;
     }

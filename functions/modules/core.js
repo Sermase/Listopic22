@@ -493,6 +493,7 @@ async function refreshPlaceMainImageFromSnapshot(docSnapshot, apiKey, { force = 
     photoReference: placeData.mainImagePhotoReference || null
   };
 
+  // eslint-disable-next-line no-unreachable -- desactivado a propósito (ver arriba)
   const fields = "photos";
   const detailsUrl = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${googlePlaceId}&key=${apiKey}&fields=${fields}&language=es`;
 
@@ -2936,6 +2937,7 @@ const refreshStalePlacePhotos = onSchedule(
     logger.info("refreshStalePlacePhotos: deshabilitada (estrategia sin fotos de Google Places).");
     return;
 
+    // eslint-disable-next-line no-unreachable -- desactivado a propósito (ver arriba)
     const apiKey = await getGooglePlacesApiKey();
     if (!apiKey) {
       logger.error("refreshStalePlacePhotos: GOOGLE_PLACES_API_KEY no está configurada.");

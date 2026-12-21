@@ -163,6 +163,14 @@ test('Cuenta de Pachote: cerrar sesión y volver a entrar sin perder el grupo; c
   await expect.poll(() => pachoteUser(p), { timeout: 20_000 }).toEqual(expect.objectContaining({ uid: 'ana', anon: false }));
   await expect(p.getByText('Riaño').first()).toBeVisible({ timeout: 20_000 });
   await expect(p.getByText('Has cerrado sesión')).toHaveCount(0);
+  // Al entrar desde un navegador sin grupos, la lista de la cuenta se quedaba vacía
+  // unos segundos después (el grupo salía y desaparecía). Que siga ahí, también al recargar.
+  await p.waitForTimeout(5_000);
+  await p.reload();
+  await expect.poll(() => pachoteUser(p), { timeout: 30_000 }).toEqual(expect.objectContaining({ uid: 'ana', anon: false }));
+  await expect(p.getByText('Riaño').first()).toBeVisible({ timeout: 20_000 });
+  await p.waitForTimeout(3_000);
+  await expect(p.getByText('Riaño').first()).toBeVisible();
   await p.getByText('Riaño').first().click();
   await expect(p.locator('#fab')).toBeVisible();
   await expect(p.getByText('¿Quién eres en «Riaño»?')).toBeHidden();
