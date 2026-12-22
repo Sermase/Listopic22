@@ -1,3 +1,4 @@
+import { listRatesWholePlace } from '../lib/listNoun';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { collection, collectionGroup, query, where, getDocs, doc, getDoc, limit } from 'firebase/firestore';
@@ -310,6 +311,14 @@ export const GroupPage: React.FC = () => {
                         }
                     } catch (e) { console.warn("Failed enrich list", lid); }
                 }));
+            }
+
+            // Playas, miradores…: el sitio es el elemento, así que su página es la del sitio.
+            if (feats.length > 0 && listIds.length > 0 && feats.every((r) => r.listId && listsMap[r.listId] && listRatesWholePlace(listsMap[r.listId]))
+                && seq === fetchSeqRef.current) {
+                redirecting = true;
+                navigate(`/place/${placeId}`, { replace: true });
+                return;
             }
 
             // Apply Enrichment

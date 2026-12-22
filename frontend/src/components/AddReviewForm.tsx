@@ -1,3 +1,4 @@
+import { listRatedSubject, listRatesWholePlace } from '../lib/listNoun';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { HelpTip } from './HelpTip';
 import { createPortal } from 'react-dom';
@@ -338,6 +339,26 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
     const chosenElement = elementOptions.find((element) => itemNameKey(element.name) === chosenElementKey) || null;
     const showItemNameInput = elementOptions.length === 0 || writeNewItem || (Boolean(chosenElementKey) && !chosenElement);
     // Una reseña por persona y plato (lib/reviewUniqueness): las tuyas de ese sitio en la lista.
+    // Playas, miradores…: el sitio es el elemento y su nombre hace de «plato»
+    // (así la regla de una reseña por persona y elemento sigue valiendo).
+    const wholePlace = Boolean(listData) && listRatesWholePlace(listData as { ratedSubject?: unknown; categoryId?: unknown });
+    const wholePlaceName = wholePlace ? (selectedPlace?.name || '').trim() : '';
+    // En esas listas el sitio es el elemento: una reseña propia del sitio ocupa el hueco
+    // aunque se guardara con otro nombre («Playa», vacío…).
+    const asWholePlace = <T extends { itemName?: string }>(reviews: T[], name: string): T[] =>
+        wholePlace && name.trim() ? reviews.map((review) => ({ ...review, itemName: name })) : reviews;
+    const autoItemNameRef = useRef('');
+    useEffect(() => {
+        if (wholePlaceName) {
+            autoItemNameRef.current = wholePlaceName;
+            setItemName(wholePlaceName);
+        } else if (autoItemNameRef.current) {
+            // Se cambió a una lista de platos: el nombre puesto solo no vale como plato.
+            const auto = autoItemNameRef.current;
+            autoItemNameRef.current = '';
+            setItemName((current) => (current === auto ? '' : current));
+        }
+    }, [wholePlaceName]);
     const reviewListId = listData?.parentListId || internalListId;
     const reviewVisibility = listData?.visibility === 'private' ? 'private' : 'public';
     const reviewSublistId = listData?.parentListId ? internalListId : null;
@@ -351,7 +372,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
     });
     const sameElementReview = findSameElementReview(
         { userId: user?.uid, listId: reviewListId, sublistId: reviewSublistId, visibility: reviewVisibility, placeId: selectedPlaceId, itemName, contestEntry },
-        ownReviewsHere,
+        asWholePlace(ownReviewsHere, itemName),
         editReviewId,
     );
     const ELEMENT_CHIPS_LIMIT = 6;
@@ -593,7 +614,13 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                 const docRef = doc(db, 'lists', targetListId);
                 const snap = await getDoc(docRef);
                 if (snap.exists()) {
-                    const data = snap.data() as ListMetadata;
+                    let data = snap.data() as ListMetadata;
+                    // Una Minilista valora lo mismo que su madre si no dice otra cosa.
+                    const raw = data as ListMetadata & { ratedSubject?: unknown };
+                    if (data.parentListId && !raw.ratedSubject) {
+                        const parentSnap = await getDoc(doc(db, 'lists', data.parentListId)).catch(() => null);
+                        if (parentSnap?.exists()) data = { ...data, ratedSubject: listRatedSubject(parentSnap.data()) } as ListMetadata;
+                    }
                     setListData(data);
 
                     const criteriaDefinition = data.criteriaDefinition;
@@ -747,7 +774,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
             const fresh = await fetchOwnReviewsAtPlace(reviewListId, selectedPlaceId, user.uid).catch(() => []);
             const duplicate = findSameElementReview(
                 { userId: user.uid, listId: reviewListId, sublistId: reviewSublistId, visibility: reviewVisibility, placeId: selectedPlaceId, itemName, contestEntry },
-                fresh,
+                asWholePlace(fresh, itemName),
                 editReviewId,
             );
             if (duplicate) {
@@ -1224,7 +1251,8 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
     const steps = [
         { id: 'list', emoji: '🏆', label: 'Lista', done: !!internalListId },
         { id: 'place', emoji: '📍', label: 'Sitio', done: !!(selectedPlace || prefillPlaceId) },
-        { id: 'dish', emoji: '🍽️', label: 'Plato', done: !!itemName.trim() },
+        // En Playas y similares el sitio es lo que se valora: no hay paso «Plato».
+        ...(wholePlace ? [] : [{ id: 'dish', emoji: '🍽️', label: 'Plato', done: !!itemName.trim() }]),
         ...(criteriaLoaded && hasComputingCriteria ? [{ id: 'notes', emoji: '⭐', label: 'Notas', done: scoreSummary.complete }] : []),
     ];
     const stepsDone = steps.filter((st) => st.done).length;
@@ -1325,7 +1353,9 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                                         <div className="min-w-0">
                                             <p className="text-sm font-black text-[var(--lt-text)]">👋 ¿Primera vez valorando?</p>
                                             <p className="mt-0.5 text-xs leading-snug text-[var(--lt-text-muted)]">
-                                                Pones nota a un plato que has probado en un sitio. Tu nota lo sube o lo baja en el ranking de su lista.
+                                                {wholePlace
+                                                    ? 'Pones nota a un sitio que has visitado (una playa, un mirador…). Tu nota lo sube o lo baja en el ranking de su lista.'
+                                                    : 'Pones nota a un plato que has probado en un sitio. Tu nota lo sube o lo baja en el ranking de su lista.'}
                                             </p>
                                         </div>
                                         <HelpTip topic="nota" />
@@ -1333,7 +1363,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                                     <ol className="lt-stagger space-y-1.5 text-xs text-[var(--lt-text)]">
                                         <li><b>🏆 Lista</b> · qué plato es: bravas, pizza, tortilla…</li>
                                         <li><b>📍 Sitio</b> · el bar o restaurante donde lo comiste</li>
-                                        <li><b>🍽️ Plato</b> · cómo se llama allí (o elige uno que ya esté)</li>
+                                        {!wholePlace && <li><b>🍽️ Plato</b> · cómo se llama allí (o elige uno que ya esté)</li>}
                                         <li><b>⭐ Notas</b> · de 0 a 10 en cada criterio; la media es tu nota</li>
                                     </ol>
                                     <button type="button" onClick={closeGuide} className="lt-press mt-3 w-full rounded-xl py-2 text-xs font-black lt-on-accent" style={{ backgroundImage: 'var(--lt-accent-grad)' }}>
@@ -1413,6 +1443,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                             </div>
 
                             {/* ── Sección: ¿Qué probaste? ─────────────── */}
+                            {!wholePlace && (
                             <div data-step="dish" className={`rounded-2xl border border-white/5 bg-white/[0.02] p-4 space-y-3 ${itemName.trim() ? 'lt-section-done' : ''}`}>
                                 <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--lt-success)] flex items-center gap-1.5">
                                     <span>🍽️</span> ¿Qué probaste?
@@ -1490,6 +1521,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                                 </div>
                                 )}
                             </div>
+                            )}
 
                             {sameElementReview && (
                                 <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100">
@@ -1809,7 +1841,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                             <p className="text-center text-[11px] text-[var(--lt-text-muted)] mt-2">
                                 {[
                                     (!selectedPlace && !prefillPlaceId) && '📍 Elige un sitio',
-                                    !itemName.trim() && '🍽️ Añade qué probaste',
+                                    !wholePlace && !itemName.trim() && '🍽️ Añade qué probaste',
                                     !internalListId && '📋 Elige una lista',
                                     criteriaLoaded && hasComputingCriteria && !scoreSummary.complete
                                         && `⭐ Puntúa todos los criterios (${scoreSummary.scoredCount}/${scoreSummary.requiredCount})`,

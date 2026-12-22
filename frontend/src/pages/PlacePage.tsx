@@ -465,7 +465,8 @@ export const PlacePage: React.FC = () => {
         }> = {};
 
         place.reviews.forEach(r => {
-            if (!r.itemName) return;
+            // Una playa no es un plato: las listas que valoran el sitio entero van aparte.
+            if (!r.itemName || r.ratesWholePlace) return;
             const name = r.itemName.trim();
             const key = reviewItemId(r);
 
@@ -512,6 +513,22 @@ export const PlacePage: React.FC = () => {
             }));
         return [...rated, ...pending];
     }, [place, officialItemsById]);
+
+    // Listas que valoran el sitio entero (Playas…): su nota, sin mezclarla con platos.
+    const wholePlaceVerdicts = useMemo(() => {
+        const byList = new Map<string, { listId: string; listName: string; total: number; count: number }>();
+        (place?.reviews || []).forEach((r) => {
+            const score = typeof r.listScore === 'number' ? r.listScore : r.overallRating;
+            if (!r.ratesWholePlace || !r.listId || typeof score !== 'number' || !Number.isFinite(score)) return;
+            const entry = byList.get(r.listId) ?? { listId: r.listId, listName: r.listName || 'Lista', total: 0, count: 0 };
+            entry.total += score;
+            entry.count += 1;
+            byList.set(r.listId, entry);
+        });
+        return Array.from(byList.values())
+            .map((v) => ({ ...v, avg: v.total / v.count }))
+            .sort((a, b) => b.count - a.count);
+    }, [place?.reviews]);
 
     // Lista de cada plato (por id canónico y por nombre) para fijarla al valorar desde la carta.
     const dishListIdByKey = useMemo(() => {
@@ -954,7 +971,7 @@ export const PlacePage: React.FC = () => {
 
                         {/* Title & Info */}
                         <div className="lt-entity-hero-title flex-1">
-                            <PageKind kind="place" hint="Un bar o restaurante: aquí ves sus platos con nota" />
+                            <PageKind kind="place" hint={wholePlaceVerdicts.length > 0 && dishStrip.length === 0 ? 'Aquí se valora el sitio entero: su nota, fotos y reseñas' : 'Un bar o restaurante: aquí ves sus platos con nota'} />
                             <h1 className={cn('text-3xl sm:text-4xl md:text-6xl font-display font-bold text-[var(--lt-hero-title)] mb-2 leading-tight line-clamp-2', heroStyle.title)}>
                                 {place.name}
                             </h1>
@@ -1041,6 +1058,35 @@ export const PlacePage: React.FC = () => {
 
             {/* Main Content: Flex Col on Mobile (Order control), Grid on Desktop */}
             <main className="max-w-7xl mx-auto px-4 sm:px-6 relative -mt-8 sm:-mt-12 z-20 flex flex-col lg:grid lg:grid-cols-12 gap-8">
+
+                {/* Playas, miradores…: aquí se valora el sitio entero. Su nota va primero y aparte de los platos. */}
+                {wholePlaceVerdicts.length > 0 && (
+                    <section aria-label="Su nota" className="order-first min-w-0 lg:col-span-12">
+                        <div className="mb-2">
+                            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--lt-text)]">
+                                <KindTag kind="place" size="md" label="Su nota" />
+                            </h2>
+                            <p className="mt-0.5 text-xs font-medium text-[var(--lt-text-muted)]">Aquí se valora el sitio entero, no un plato.</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {wholePlaceVerdicts.map((v) => (
+                                <Link
+                                    key={v.listId}
+                                    to={`/list/${v.listId}`}
+                                    className="lt-press flex min-w-0 items-center gap-3 rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card-strong)] py-2 pl-2 pr-4 shadow-lg"
+                                >
+                                    <span className="min-w-[3rem] rounded-xl px-2 py-1.5 text-center font-display text-xl font-bold tabular-nums" style={scoreBadgeStyle(v.avg)}>
+                                        {v.avg.toFixed(1)}
+                                    </span>
+                                    <span className="min-w-0">
+                                        <span className="block truncate text-sm font-bold text-[var(--lt-text)]">🏆 {v.listName}</span>
+                                        <span className="block text-[11px] font-medium text-[var(--lt-text-muted)]">{v.count} {v.count === 1 ? 'reseña' : 'reseñas'} · Ver el ranking</span>
+                                    </span>
+                                </Link>
+                            ))}
+                        </div>
+                    </section>
+                )}
 
                 {/* Sus platos: lo primero, con foto, para entender de un vistazo qué se come aquí. */}
                 {dishStrip.length > 0 && (

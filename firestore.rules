@@ -167,7 +167,7 @@ service cloud.firestore {
         'followersCount', 'commentsCount', 'reviewCount', 'averageRating',
         'criteriaAverages', 'criteriaAveragesUpdatedAt', 'reactions',
         'lastActivityAt', 'lastReviewAt', 'scoringWeights', 'defaultDiet',
-        'contest', 'candidates', 'candidateKeys'
+        'ratedSubject', 'contest', 'candidates', 'candidateKeys'
       ];
     }
 
@@ -182,14 +182,16 @@ service cloud.firestore {
         'followersCount', 'commentsCount', 'reviewCount', 'averageRating',
         'criteriaAverages', 'criteriaAveragesUpdatedAt', 'reactions',
         'lastActivityAt', 'lastReviewAt', 'ownerId', 'mainImagePath', 'slug',
-        'deletedAt', 'scoringWeights', 'defaultDiet',
+        'deletedAt', 'scoringWeights', 'defaultDiet', 'ratedSubject',
         'contest', 'candidates', 'candidateKeys', 'official', 'featureRequest'
       ];
     }
 
     // «Dieta por defecto» de una lista: 'vegetarian' (todo vegetariano salvo lo marcado) o 'none'.
     function listDefaultDietOk() {
-      return !('defaultDiet' in request.resource.data) || request.resource.data.defaultDiet in ['vegetarian', 'none'];
+      return (!('defaultDiet' in request.resource.data) || request.resource.data.defaultDiet in ['vegetarian', 'none'])
+        // Qué se valora: el sitio entero (Playas…) o algo del sitio (un plato).
+        && (!('ratedSubject' in request.resource.data) || request.resource.data.ratedSubject in ['place', 'item']);
     }
 
     function listCreateHasOnlyAllowedFields() {

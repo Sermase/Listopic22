@@ -284,6 +284,18 @@ describe('V3 · Métricas de lista solo las escribe el servidor', () => {
     await assertSucceeds(setDoc(doc(as('alice'), 'lists/real1'), baseList()));
   });
 
+  it('✅/❌ qué se valora en una lista: solo place o item', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'lists/subjectList'), { name: 'Playas', visibility: 'public', isPublic: true, userId: 'alice' });
+    });
+    await assertSucceeds(updateDoc(doc(as('alice'), 'lists/subjectList'), { ratedSubject: 'place' }));
+    await assertSucceeds(updateDoc(doc(as('alice'), 'lists/subjectList'), { ratedSubject: 'item' }));
+    await assertFails(updateDoc(doc(as('alice'), 'lists/subjectList'), { ratedSubject: 'todo' }));
+    await assertFails(updateDoc(doc(as('bob'), 'lists/subjectList'), { ratedSubject: 'place' }));
+    await assertSucceeds(setDoc(doc(as('alice'), 'lists/subjectNew'), baseList({ ratedSubject: 'place' })));
+    await assertFails(setDoc(doc(as('alice'), 'lists/subjectBad'), baseList({ ratedSubject: 42 })));
+  });
+
   it('✅ crear minilista con el payload real de CreateSublistPage', async () => {
     await assertSucceeds(setDoc(doc(as('bob'), 'lists/mini1'), {
       name: 'Hamburguesas · Valladolid', description: '', categoryId: 'comida', parentListId: 'pub',
