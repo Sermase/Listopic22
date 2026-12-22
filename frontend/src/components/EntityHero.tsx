@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { cn } from '../lib/utils';
 import { ProgressiveImage } from './ProgressiveImage';
+import type { EntityKind } from '../lib/entityKinds';
 
 interface EntityHeroProps {
   imageUrl?: string | null;
@@ -14,6 +15,8 @@ interface EntityHeroProps {
   className?: string;
   contentClassName?: string;
   imageClassName?: string;
+  /** Tipo de página: tiñe la cabecera con su color (lista violeta, sitio celeste, plato amarillo). */
+  kind?: Extract<EntityKind, 'list' | 'place' | 'dish'>;
 }
 
 // Foto (o fondo) que se desvanece hacia abajo.
@@ -39,6 +42,7 @@ export const EntityHero: React.FC<EntityHeroProps> = ({
   className,
   contentClassName,
   imageClassName,
+  kind,
 }) => {
   // Si la foto falla, la cabecera se comporta como sin foto (más baja).
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -47,7 +51,7 @@ export const EntityHero: React.FC<EntityHeroProps> = ({
   // Alto mínimo fijo, pero crece con lo que lleva: el botón de arriba (topSlot) y el
   // título van uno debajo del otro, nunca encima (antes un título largo se montaba).
   // Sin foto, más baja: no queda un hueco oscuro de media pantalla encima del título.
-  <section className={cn(
+  <section data-kind={kind} className={cn(
     'lt-entity-hero relative flex w-full flex-col overflow-hidden group',
     // El alto mínimo va en index.css (.lt-entity-hero); sin foto, la variante --bare.
     !hasImage && 'lt-entity-hero--bare',
@@ -91,6 +95,8 @@ export const EntityHero: React.FC<EntityHeroProps> = ({
         {fallback || <DefaultHeroBackground />}
       </div>
     )}
+
+    {kind && <div aria-hidden className="lt-kind-aura" />}
 
     {topSlot && (
       <div className="relative z-30 mx-auto w-full max-w-7xl px-4 sm:px-6" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 5rem)' }}>

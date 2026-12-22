@@ -815,6 +815,7 @@ export const GroupPage: React.FC = () => {
         <div className="min-h-screen bg-[var(--lt-bg)] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-20">
             {/* Hero */}
             <EntityHero
+                kind="dish"
                 imageUrl={stats?.mainPhoto || contestInfo?.photoUrl}
                 alt={decodedName}
                 ready={heroReady}

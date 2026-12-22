@@ -44,7 +44,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({
     type={type}
     disabled={disabled || loading}
     className={cn(
-      'inline-flex items-center justify-center gap-2 font-bold transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55',
+      'inline-flex items-center justify-center gap-2 font-bold lt-press disabled:cursor-not-allowed disabled:opacity-55',
       variantClasses[variant],
       sizeClasses[size],
       className,

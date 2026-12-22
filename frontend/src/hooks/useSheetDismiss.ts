@@ -85,6 +85,8 @@ export function useBackToClose(open: boolean, onClose: () => void): void {
             // Se cerró con su botón: se quita su entrada del historial. Con espera, por si
             // se vuelve a montar al momento (StrictMode) o se ha navegado a otra página.
             setTimeout(() => {
+                // Sin window (entorno de pruebas ya desmontado): nada que limpiar.
+                if (typeof window === 'undefined') return;
                 if (stack.some((other) => other.token === token)) return;
                 if (stateToken(window.history.state) === token) window.history.back();
             }, 0);

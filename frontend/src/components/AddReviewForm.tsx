@@ -37,6 +37,7 @@ import { celebrateReview } from './surprises/celebrateReview';
 import { isSurpriseOn } from '../lib/surprises';
 import { activeCharacter } from '../lib/themeCharacters';
 import { haptic } from '../utils/haptics';
+import { burstFrom } from '../lib/burst';
 
 interface AddReviewFormProps {
     listId: string | null;
@@ -194,6 +195,8 @@ const fileFromExistingPhoto = async (url: string, index: number, storagePath?: s
     return new File([blob], `review-photo-${index + 1}.${extension}`, { type });
 };
 
+const REVIEW_GUIDE_KEY = 'listopic_review_guide_v1';
+
 export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChange, prefillPlaceId, prefillItemName, editReviewId: editReviewIdProp, lockList = false, closeOnBack = true, onClose, onSuccess, suggestedListIds }) => {
     useBodyScrollLock(true);
     useBackToClose(closeOnBack, onClose);
@@ -246,6 +249,15 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
 
     const scrollRef = useRef<HTMLDivElement>(null);
     const commentRef = useRef<HTMLTextAreaElement>(null);
+    const scoreRingRef = useRef<HTMLDivElement>(null);
+    // Guía de la primera vez: qué es valorar y sus pasos. Se cierra para siempre (y se reabre con «?»).
+    const [showGuide, setShowGuide] = useState(() => {
+        try { return localStorage.getItem(REVIEW_GUIDE_KEY) !== '1'; } catch { return true; }
+    });
+    const closeGuide = () => {
+        setShowGuide(false);
+        try { localStorage.setItem(REVIEW_GUIDE_KEY, '1'); } catch { /* sin almacenamiento */ }
+    };
     const handlePointerDown = (e: React.PointerEvent) => {
         // If the user taps on something that is NOT a text input/textarea, blur the active element.
         // This dismisses the mobile keyboard immediately and prevents browser scroll jumps.
@@ -353,6 +365,15 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
     const overallRating = scoreSummary.score ?? storedOverallRating;
     const criteriaLoaded = criteriaList.length > 0;
     const hasComputingCriteria = scoreSummary.requiredCount > 0;
+    // Al puntuar el último criterio: chispas desde la nota y vibración de «hecho».
+    const wasComplete = useRef(scoreSummary.complete);
+    useEffect(() => {
+        if (scoreSummary.complete && !wasComplete.current) {
+            burstFrom(scoreRingRef.current, ['✨', '⭐', '😋'], 9);
+            haptic('success');
+        }
+        wasComplete.current = scoreSummary.complete;
+    }, [scoreSummary.complete]);
 
     const isValid = useMemo(() => {
         // 1. Place is required
@@ -1200,11 +1221,24 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
     const overallBadge = SCORE_BADGE[overallBand];
     const scoringProgress = scoreSummary.requiredCount > 0 ? scoreSummary.scoredCount / scoreSummary.requiredCount : 0;
 
+    const steps = [
+        { id: 'list', emoji: '🏆', label: 'Lista', done: !!internalListId },
+        { id: 'place', emoji: '📍', label: 'Sitio', done: !!(selectedPlace || prefillPlaceId) },
+        { id: 'dish', emoji: '🍽️', label: 'Plato', done: !!itemName.trim() },
+        ...(criteriaLoaded && hasComputingCriteria ? [{ id: 'notes', emoji: '⭐', label: 'Notas', done: scoreSummary.complete }] : []),
+    ];
+    const stepsDone = steps.filter((st) => st.done).length;
+    const goToStep = (id: string) => {
+        const el = scrollRef.current?.querySelector(`[data-step="${id}"]`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    const RING = 2 * Math.PI * 34;
+
     return createPortal(
         <>
             <div className="fixed top-0 left-0 w-full h-[100dvh] z-[10000] lt-mobile-overlay bg-black/70 backdrop-blur-md animate-fade-in flex items-center justify-center sm:p-6">
                 <div
-                    className="flex flex-col w-full h-full max-w-2xl bg-[var(--lt-bg)] sm:rounded-2xl overflow-hidden shadow-2xl"
+                    className="lt-panel-up lt-dialog-in flex flex-col w-full h-full max-w-2xl bg-[var(--lt-bg)] sm:rounded-2xl overflow-hidden shadow-2xl"
                     style={{ boxShadow: '0 0 0 1px rgba(255,255,255,0.06)' }}
                 >
                     {/* ── Header ─────────────────────────────────────── */}
@@ -1235,6 +1269,16 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                             </div>
                         </div>
 
+                        <div className="relative flex items-center gap-2">
+                        <button
+                            type="button"
+                            aria-label="Cómo se valora"
+                            aria-pressed={showGuide}
+                            onClick={() => setShowGuide((v) => !v)}
+                            className="lt-press grid h-8 w-8 place-items-center rounded-xl border border-white/10 bg-white/5 text-sm font-black text-[var(--lt-text-muted)]"
+                        >
+                            ?
+                        </button>
                         <button
                             aria-label="Cerrar"
                             onClick={onClose}
@@ -1242,16 +1286,68 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                         >
                             <X className="w-4 h-4 text-gray-400" />
                         </button>
+                        </div>
                     </div>
+
+                    {/* ── Pasos: se rellenan al completar cada parte; tocar uno lleva a su sitio ── */}
+                    <nav aria-label="Pasos de la reseña" className="shrink-0 border-b border-[var(--lt-border)] px-4 pb-3 pt-2">
+                        <div className="mb-2 h-1 overflow-hidden rounded-full bg-[var(--lt-border)]" aria-hidden>
+                            <div className="lt-step-bar h-full rounded-full" style={{ backgroundImage: 'var(--lt-accent-grad)', transform: `scaleX(${stepsDone / steps.length})` }} />
+                        </div>
+                        <ol className="flex gap-1.5">
+                            {steps.map((st) => (
+                                <li key={st.id} className="min-w-0 flex-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => goToStep(st.id)}
+                                        data-done={st.done}
+                                        aria-label={`${st.label}: ${st.done ? 'hecho' : 'pendiente'}`}
+                                        className={`lt-step-dot lt-press flex w-full min-w-0 items-center justify-center gap-1 rounded-full border px-2 py-1 text-[11px] font-bold ${st.done
+                                            ? 'border-transparent bg-[var(--lt-accent-soft)] text-[var(--lt-text)]'
+                                            : 'border-dashed border-[var(--lt-border-strong)] text-[var(--lt-text-muted)]'}`}
+                                    >
+                                        <span aria-hidden key={st.done ? 'ok' : 'no'} className={st.done ? 'lt-pop' : ''}>{st.done ? '✓' : st.emoji}</span>
+                                        <span className="truncate">{st.label}</span>
+                                    </button>
+                                </li>
+                            ))}
+                        </ol>
+                    </nav>
 
                     {/* ── Scrollable body ────────────────────────────── */}
                     <div ref={scrollRef} className="overflow-y-auto flex-1 custom-scrollbar" onPointerDown={handlePointerDown}>
 
+                        {/* ── Guía de la primera vez ─────────────────── */}
+                        {showGuide && (
+                            <div className="px-4 pt-4">
+                                <section aria-label="Cómo se valora" className="lt-rise rounded-2xl border border-[var(--lt-accent-border)] bg-[var(--lt-accent-soft)] p-4">
+                                    <div className="mb-2 flex items-start justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-black text-[var(--lt-text)]">👋 ¿Primera vez valorando?</p>
+                                            <p className="mt-0.5 text-xs leading-snug text-[var(--lt-text-muted)]">
+                                                Pones nota a un plato que has probado en un sitio. Tu nota lo sube o lo baja en el ranking de su lista.
+                                            </p>
+                                        </div>
+                                        <HelpTip topic="nota" />
+                                    </div>
+                                    <ol className="lt-stagger space-y-1.5 text-xs text-[var(--lt-text)]">
+                                        <li><b>🏆 Lista</b> · qué plato es: bravas, pizza, tortilla…</li>
+                                        <li><b>📍 Sitio</b> · el bar o restaurante donde lo comiste</li>
+                                        <li><b>🍽️ Plato</b> · cómo se llama allí (o elige uno que ya esté)</li>
+                                        <li><b>⭐ Notas</b> · de 0 a 10 en cada criterio; la media es tu nota</li>
+                                    </ol>
+                                    <button type="button" onClick={closeGuide} className="lt-press mt-3 w-full rounded-xl py-2 text-xs font-black lt-on-accent" style={{ backgroundImage: 'var(--lt-accent-grad)' }}>
+                                        Entendido, a valorar
+                                    </button>
+                                </section>
+                            </div>
+                        )}
+
                         {/* ── Sección: ¿En qué lista? ─────────────────── */}
-                        <div className="px-4 pt-4">
-                            <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-4 space-y-3">
+                        <div className="px-4 pt-4" data-step="list">
+                            <div className={`rounded-2xl border border-white/5 bg-white/[0.02] p-4 space-y-3 ${internalListId ? 'lt-section-done' : ''}`}>
                                 <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--lt-accent)] flex items-center gap-1.5">
-                                    <span>📋</span> ¿En qué lista?
+                                    <span>🏆</span> ¿En qué lista? <span className="normal-case font-normal tracking-normal text-[var(--lt-text-muted)]">· el ranking donde entra</span>
                                 </p>
                                 {(!lockList && !editReviewId) ? (
                                     <ListSearch
@@ -1284,9 +1380,9 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                         <form id="review-form" onSubmit={handleSubmit} className="px-4 pb-4 pt-3 space-y-3">
 
                             {/* ── Sección: ¿Dónde? ────────────────────── */}
-                            <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-4 space-y-3">
+                            <div data-step="place" className={`rounded-2xl border border-white/5 bg-white/[0.02] p-4 space-y-3 ${(selectedPlace || prefillPlaceId) ? 'lt-section-done' : ''}`}>
                                 <p className={`text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5 transition-colors duration-300 ${(selectedPlace || prefillPlaceId) ? 'text-[var(--lt-success)]' : 'text-[var(--lt-warning)]'}`}>
-                                    <span>{(selectedPlace || prefillPlaceId) ? '✅' : '📍'}</span> ¿Dónde?
+                                    <span key={(selectedPlace || prefillPlaceId) ? 'ok' : 'no'} className="lt-pop">{(selectedPlace || prefillPlaceId) ? '✅' : '📍'}</span> ¿Dónde?
                                 </p>
                                 {prefillPlaceId ? (
                                     <div className="flex items-center gap-3 bg-[var(--lt-warning)]/10 border border-[var(--lt-warning)]/20 p-3 rounded-xl">
@@ -1317,7 +1413,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                             </div>
 
                             {/* ── Sección: ¿Qué probaste? ─────────────── */}
-                            <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-4 space-y-3">
+                            <div data-step="dish" className={`rounded-2xl border border-white/5 bg-white/[0.02] p-4 space-y-3 ${itemName.trim() ? 'lt-section-done' : ''}`}>
                                 <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--lt-success)] flex items-center gap-1.5">
                                     <span>🍽️</span> ¿Qué probaste?
                                 </p>
@@ -1335,11 +1431,11 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                                                         type="button"
                                                         aria-pressed={selected}
                                                         onClick={() => { setItemName(element.name); setWriteNewItem(false); }}
-                                                        className={`max-w-full flex items-center gap-1.5 px-3 py-2 rounded-full border text-sm font-semibold transition-colors ${selected
+                                                        className={`lt-press lt-ripple max-w-full flex items-center gap-1.5 px-3 py-2 rounded-full border text-sm font-semibold ${selected
                                                             ? 'bg-[var(--lt-accent-soft)] border-[var(--lt-accent-border)] text-[var(--lt-text)]'
                                                             : 'bg-white/5 border-white/10 text-gray-300 hover:border-white/20'}`}
                                                     >
-                                                        {selected && <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[var(--lt-accent)]" />}
+                                                        {selected && <CheckCircle2 className="lt-pop w-3.5 h-3.5 shrink-0 text-[var(--lt-accent)]" />}
                                                         <span className="truncate">{element.name}</span>
                                                         <span className="text-[10px] font-bold tabular-nums text-[var(--lt-text-muted)]" title={`${element.count} ${element.count === 1 ? 'reseña' : 'reseñas'}`}>
                                                             {element.count}
@@ -1412,7 +1508,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
 
                             {/* ── Sección: Reseña ─────────────────── */}
                             {criteriaLoaded && hasComputingCriteria ? (
-                                <div className="rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] p-4 space-y-5">
+                                <div data-step="notes" className="rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] p-4 space-y-5">
                                     <div className="flex items-center justify-between gap-3">
                                         <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--lt-accent)] flex items-center gap-1.5">
                                             <span aria-hidden>⭐</span> Reseña <HelpTip topic="nota" />
@@ -1432,11 +1528,24 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                                         className="flex items-center gap-4 p-4 rounded-xl border border-[var(--lt-border)] bg-[var(--lt-bg)] transition-colors duration-300"
                                         style={scoreSummary.scoredCount > 0 ? { borderColor: overallBadge.bg } : undefined}
                                     >
-                                        <div
-                                            className="min-w-[4.5rem] text-center text-5xl font-black font-display tabular-nums transition-colors duration-300"
-                                            style={{ color: scoreSummary.scoredCount > 0 ? scoreTextColor(overallRating) : 'var(--lt-text-muted)' }}
-                                        >
-                                            {scoreSummary.scoredCount > 0 ? formatScore(overallRating) : '—'}
+                                        <div ref={scoreRingRef} className="lt-ring-gauge relative grid h-20 w-20 shrink-0 place-items-center">
+                                            <svg viewBox="0 0 80 80" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden>
+                                                <circle cx="40" cy="40" r="34" fill="none" stroke="var(--lt-border)" strokeWidth="6" />
+                                                <circle
+                                                    className="lt-ring-value"
+                                                    cx="40" cy="40" r="34" fill="none" strokeWidth="6" strokeLinecap="round"
+                                                    stroke={scoreSummary.scoredCount > 0 ? overallBadge.bg : 'transparent'}
+                                                    strokeDasharray={RING}
+                                                    strokeDashoffset={RING * (1 - (scoreSummary.scoredCount > 0 ? Math.max(0, Math.min(10, overallRating ?? 0)) / 10 : 0))}
+                                                />
+                                            </svg>
+                                            <span
+                                                key={scoreSummary.scoredCount > 0 ? formatScore(overallRating) : 'none'}
+                                                className="lt-score-pop relative text-3xl font-black font-display tabular-nums transition-colors duration-300"
+                                                style={{ color: scoreSummary.scoredCount > 0 ? scoreTextColor(overallRating) : 'var(--lt-text-muted)' }}
+                                            >
+                                                {scoreSummary.scoredCount > 0 ? formatScore(overallRating) : '—'}
+                                            </span>
                                         </div>
                                         <div className="min-w-0 flex-1">
                                             {scoreSummary.scoredCount === 0 ? (
@@ -1449,7 +1558,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                                             ) : (
                                                 <>
                                                     <div className="text-sm font-bold text-[var(--lt-text)] flex items-center gap-1.5">
-                                                        <span aria-hidden>{SCORE_BAND_EMOJI[overallBand]}</span>
+                                                        <span aria-hidden key={overallBand} className="lt-pop inline-block">{SCORE_BAND_EMOJI[overallBand]}</span>
                                                         {scoreSummary.complete ? SCORE_BAND_LABEL[overallBand] : 'Nota provisional'}
                                                     </div>
                                                     <div className="text-[11px] text-[var(--lt-text-muted)] mt-0.5">
@@ -1676,7 +1785,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="flex-1 px-4 py-3 rounded-xl text-sm font-semibold text-gray-400 hover:text-white hover:bg-white/5 border border-white/5 hover:border-white/10 transition-all active:scale-95"
+                                className="lt-press flex-1 px-4 py-3 rounded-xl text-sm font-semibold text-gray-400 hover:text-white hover:bg-white/5 border border-white/5 hover:border-white/10"
                             >
                                 Cancelar
                             </button>
@@ -1684,10 +1793,10 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                                 type="submit"
                                 form="review-form"
                                 disabled={loading || !isValid || (!isNew && !isDirty) || Boolean(sameElementReview)}
-                                className={`flex-1 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]
+                                className={`lt-press flex-1 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2
                                 ${loading || !isValid || (!isNew && !isDirty) || sameElementReview
                                         ? 'bg-white/5 border border-white/5 text-gray-500 cursor-not-allowed'
-                                        : 'btn-primary'
+                                        : 'btn-primary lt-ready-shine lt-pop'
                                     }`}
                             >
                                 {loading
