@@ -3,8 +3,9 @@ import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { collection, collectionGroup, query, where, getDocs, doc, getDoc, limit } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
-import { MessageSquare, MapPin, List as ListIcon, Plus, X, Camera, Bookmark, Share2, Flag, Image as ImageIcon, ZoomIn, LayoutGrid, Rows3, ChevronUp, ChevronRight, Star, BarChart3, MoreHorizontal } from 'lucide-react';
+import { MessageSquare, MapPin, List as ListIcon, Plus, X, Camera, Bookmark, Share2, Flag, Image as ImageIcon, LayoutGrid, Rows3, ChevronUp, ChevronDown, ChevronRight, Star, BarChart3, MoreHorizontal } from 'lucide-react';
 import { MarqueeText } from '../components/ui/MarqueeText';
+import { KindTag, PageKind } from '../components/ui/KindTag';
 import { scoreBadgeStyle } from '../lib/scoreScale';
 import { Lightbox } from '../components/Lightbox';
 import { ProgressiveImage } from '../components/ProgressiveImage';
@@ -132,7 +133,6 @@ export const GroupPage: React.FC = () => {
 
     // View mode for reviews
     const [reviewViewMode, setReviewViewMode] = useState<'list' | 'full' | 'gallery'>('list');
-    const [groupActiveTab, setGroupActiveTab] = useState<'reviews' | 'photos'>('reviews');
     const [expandedReviewId, setExpandedReviewId] = useState<string | null>(null);
 
     // Infinite Scroll
@@ -713,6 +713,104 @@ export const GroupPage: React.FC = () => {
     const groupRoute = `/group/${placeId}/${encodeURIComponent(decodedName)}`;
     const groupShareUrl = buildPublicRouteUrl(groupRoute);
 
+    // Fotos del plato: una tira que se desliza; al tocar, el visor.
+    const renderPhotoStrip = (className: string) => (stats && stats.photos.length > 0 ? (
+        <section aria-label="Fotos del plato" className={className}>
+            <h2 className="mb-2 flex items-center gap-2 text-base md:text-lg font-display font-bold leading-tight text-[var(--lt-text)]">
+                <span className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 bg-[var(--lt-accent-soft)] text-[var(--lt-accent)]">
+                    <ImageIcon className="w-3.5 h-3.5" />
+                </span>
+                Fotos
+                <span className="text-sm font-semibold text-[var(--lt-text-muted)]">{stats.photos.length}</span>
+            </h2>
+            <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 hide-scrollbar sm:mx-0 sm:px-0">
+                {stats.photos.slice(0, 12).map((url, i) => (
+                    <button
+                        type="button"
+                        key={`${url}-${i}`}
+                        onClick={() => { setLightboxIndex(i); setIsLightboxOpen(true); }}
+                        aria-label={`Ver foto ${i + 1}`}
+                        className="relative h-28 w-28 shrink-0 snap-start overflow-hidden rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] sm:h-32 sm:w-32"
+                    >
+                        <ProgressiveImage
+                            src={url}
+                            alt=""
+                            containerClassName="w-full h-full"
+                            className="w-full h-full object-cover"
+                            fallback={<div className="w-full h-full flex items-center justify-center bg-[var(--lt-card)]"><ImageIcon className="w-6 h-6 text-[var(--lt-text-muted)] opacity-50" /></div>}
+                        />
+                    </button>
+                ))}
+                {stats.photos.length > 12 && (
+                    <button
+                        type="button"
+                        onClick={() => { setLightboxIndex(12); setIsLightboxOpen(true); }}
+                        className="flex h-28 w-28 shrink-0 snap-start flex-col items-center justify-center rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] text-sm font-bold text-[var(--lt-accent)] sm:h-32 sm:w-32"
+                    >
+                        +{stats.photos.length - 12}
+                        <span className="text-xs font-medium text-[var(--lt-text-muted)]">Ver todas</span>
+                    </button>
+                )}
+            </div>
+        </section>
+    ) : null);
+
+    const renderListsSection = (className: string) => (
+        <div className={className}>
+                    {/* 2. Lists */}
+                    {listsDetails.length > 0 && (
+                        <section className="bg-[var(--lt-card-strong)] rounded-2xl border border-[var(--lt-border)] p-4 sm:p-5">
+                            <h3 className="mb-3 flex items-center gap-2 text-base md:text-lg font-display font-bold leading-tight text-[var(--lt-text)]">
+                                <KindTag kind="list" size="md" />
+                                Está en estas listas
+                            </h3>
+                            <div className="space-y-1">
+                                {listsDetails.slice(0, 5).map((l: any) => (
+                                    <Link key={l.id} to={`/list/${l.id}`} className="block group">
+                                        <div className="flex items-center gap-3 p-2 -mx-2 rounded-xl transition-colors border border-transparent hover:bg-[var(--lt-card)] hover:border-[var(--lt-border)]">
+                                            {/* Thumbnail */}
+                                            <div className="w-12 h-12 shrink-0 rounded-xl overflow-hidden flex items-center justify-center bg-[var(--lt-accent-soft)] border border-[var(--lt-border)]">
+                                                {l.photoUrl ? (
+                                                    <ProgressiveImage
+                                                        src={l.photoUrl}
+                                                        alt={l.name}
+                                                        containerClassName="w-full h-full"
+                                                        className="w-full h-full object-cover"
+                                                        fallback={
+                                                            <div className="w-full h-full flex items-center justify-center">
+                                                                <ListIcon className={`w-5 h-5 ${l.parentListId ? 'text-[var(--lt-accent-2)]' : 'text-[var(--lt-accent)]'}`} />
+                                                            </div>
+                                                        }
+                                                    />
+                                                ) : (
+                                                    <ListIcon className={`w-5 h-5 ${l.parentListId ? 'text-[var(--lt-accent-2)]' : 'text-[var(--lt-accent)]'}`} />
+                                                )}
+                                            </div>
+
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-center gap-2">
+                                                    <MarqueeText
+                                                        text={l.name || 'Lista'}
+                                                        className={`min-w-0 font-bold text-sm transition-colors ${l.parentListId ? 'text-[var(--lt-accent-2)]' : 'text-[var(--lt-text)] group-hover:text-[var(--lt-accent)]'}`}
+                                                    />
+                                                    {l.parentListId && (
+                                                        <span className="shrink-0 text-[9px] px-1.5 py-0.5 rounded-full bg-[var(--lt-accent-soft)] text-[var(--lt-accent-2)] uppercase tracking-wide font-bold">Sub</span>
+                                                    )}
+                                                </div>
+                                                <div className="text-xs text-[var(--lt-text-muted)] truncate mt-0.5">
+                                                    {l.itemCount ? `${l.itemCount} lugares` : 'Ver lista'}
+                                                </div>
+                                            </div>
+                                            <ChevronRight className="w-4 h-4 shrink-0 text-[var(--lt-text-muted)] group-hover:text-[var(--lt-accent)] transition-colors" />
+                                        </div>
+                                    </Link>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+        </div>
+    );
+
     return (
         <div className="min-h-screen bg-[var(--lt-bg)] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-20">
             {/* Hero */}
@@ -725,6 +823,7 @@ export const GroupPage: React.FC = () => {
 
                         {/* Title & Place Info */}
                         <div className="lt-entity-hero-title flex-1">
+                            <PageKind kind="dish" hint="Un plato de un sitio: su nota, fotos y reseñas" />
                             <h1 className="text-3xl sm:text-4xl md:text-6xl font-display font-bold text-[var(--lt-hero-title)] mb-2 leading-tight line-clamp-2">{decodedName}</h1>
                             {placeClosedStatus && (
                                 <div className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold mb-2 mr-2 border backdrop-blur-md ${placeClosedStatus === 'permanently_closed'
@@ -755,9 +854,7 @@ export const GroupPage: React.FC = () => {
                                 <p className="mb-2 max-w-xl text-sm text-[var(--lt-text-muted)]">{contestInfo.description}</p>
                             )}
                             <Link to={`/place/${placeId}`} className="group/place inline-flex max-w-full items-center gap-1.5 rounded-full pl-1.5 pr-3 py-1 bg-[var(--lt-glass)] border border-[var(--lt-border-strong)] backdrop-blur-md text-sm md:text-base text-[var(--lt-text)] font-semibold hover:border-[var(--lt-accent-border)] transition-colors">
-                                <span className="w-6 h-6 rounded-full bg-[var(--lt-accent-soft)] flex items-center justify-center shrink-0">
-                                    <MapPin className="w-3.5 h-3.5 text-[var(--lt-accent)]" />
-                                </span>
+                                <KindTag kind="place" />
                                 <MarqueeText text={placeName || 'Lugar Desconocido'} className="min-w-0" />
                                 {placeCity && <span className="hidden sm:inline shrink-0 text-xs font-medium text-[var(--lt-text-muted)]">· {placeCity}</span>}
                                 <ChevronRight className="w-4 h-4 shrink-0 text-[var(--lt-text-muted)] group-hover/place:text-[var(--lt-accent)] transition-colors" />
@@ -872,6 +969,8 @@ export const GroupPage: React.FC = () => {
                     )}
 
 
+                    {renderPhotoStrip('lg:hidden')}
+
                     {/* 1. Detailed Stats (Refactored) */}
                     {stats && (stats.ponderable.length > 0 || stats.nonPonderable.length > 0) && (
                         <section className="bg-[var(--lt-card-strong)] rounded-2xl border border-[var(--lt-border)] p-4 sm:p-5">
@@ -880,7 +979,7 @@ export const GroupPage: React.FC = () => {
                                     <span className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 bg-[var(--lt-accent-soft)] text-[var(--lt-accent)]">
                                         <BarChart3 className="w-3.5 h-3.5" />
                                     </span>
-                                    Puntuaciones
+                                    Notas por criterio
                                     <HelpTip topic="criterios" />
                                 </h3>
                                 {listStats && primaryListName && (
@@ -928,104 +1027,40 @@ export const GroupPage: React.FC = () => {
 
                             {/* Non-Ponderable (Gauges) */}
                             {stats.nonPonderable.length > 0 && (
-                                <div className="mt-5 pt-4 border-t border-[var(--lt-border)]">
-                                    <h4 className="text-xs font-bold text-[var(--lt-text-muted)] mb-3">Otros detalles</h4>
-                                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4">
+                                <details className="group/otros mt-4 pt-3 border-t border-[var(--lt-border)]">
+                                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold text-[var(--lt-text-muted)] hover:text-[var(--lt-text)] [&::-webkit-details-marker]:hidden">
+                                        <span>Otros detalles · {stats.nonPonderable.length} <span className="font-medium">(no cuentan en la nota)</span></span>
+                                        <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open/otros:rotate-180 motion-reduce:transition-none" aria-hidden />
+                                    </summary>
+                                    <div className="mt-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4">
                                         {stats.nonPonderable.map((c) => (
                                             <NonPonderableGauge key={c.key} score={c.avg} label={c.label} size={70} />
                                         ))}
                                     </div>
-                                </div>
+                                </details>
                             )}
                         </section>
                     )}
 
-                    {/* 2. Lists */}
-                    {listsDetails.length > 0 && (
-                        <section className="bg-[var(--lt-card-strong)] rounded-2xl border border-[var(--lt-border)] p-4 sm:p-5">
-                            <h3 className="mb-3 flex items-center gap-2 text-base md:text-lg font-display font-bold leading-tight text-[var(--lt-text)]">
-                                <span className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 bg-[var(--lt-accent-soft)] text-[var(--lt-accent)]">
-                                    <ListIcon className="w-3.5 h-3.5" />
-                                </span>
-                                En estas listas
-                            </h3>
-                            <div className="space-y-1">
-                                {listsDetails.slice(0, 5).map((l: any) => (
-                                    <Link key={l.id} to={`/list/${l.id}`} className="block group">
-                                        <div className="flex items-center gap-3 p-2 -mx-2 rounded-xl transition-colors border border-transparent hover:bg-[var(--lt-card)] hover:border-[var(--lt-border)]">
-                                            {/* Thumbnail */}
-                                            <div className="w-12 h-12 shrink-0 rounded-xl overflow-hidden flex items-center justify-center bg-[var(--lt-accent-soft)] border border-[var(--lt-border)]">
-                                                {l.photoUrl ? (
-                                                    <ProgressiveImage
-                                                        src={l.photoUrl}
-                                                        alt={l.name}
-                                                        containerClassName="w-full h-full"
-                                                        className="w-full h-full object-cover"
-                                                        fallback={
-                                                            <div className="w-full h-full flex items-center justify-center">
-                                                                <ListIcon className={`w-5 h-5 ${l.parentListId ? 'text-[var(--lt-accent-2)]' : 'text-[var(--lt-accent)]'}`} />
-                                                            </div>
-                                                        }
-                                                    />
-                                                ) : (
-                                                    <ListIcon className={`w-5 h-5 ${l.parentListId ? 'text-[var(--lt-accent-2)]' : 'text-[var(--lt-accent)]'}`} />
-                                                )}
-                                            </div>
-
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex items-center gap-2">
-                                                    <MarqueeText
-                                                        text={l.name || 'Lista'}
-                                                        className={`min-w-0 font-bold text-sm transition-colors ${l.parentListId ? 'text-[var(--lt-accent-2)]' : 'text-[var(--lt-text)] group-hover:text-[var(--lt-accent)]'}`}
-                                                    />
-                                                    {l.parentListId && (
-                                                        <span className="shrink-0 text-[9px] px-1.5 py-0.5 rounded-full bg-[var(--lt-accent-soft)] text-[var(--lt-accent-2)] uppercase tracking-wide font-bold">Sub</span>
-                                                    )}
-                                                </div>
-                                                <div className="text-xs text-[var(--lt-text-muted)] truncate mt-0.5">
-                                                    {l.itemCount ? `${l.itemCount} lugares` : 'Ver lista'}
-                                                </div>
-                                            </div>
-                                            <ChevronRight className="w-4 h-4 shrink-0 text-[var(--lt-text-muted)] group-hover:text-[var(--lt-accent)] transition-colors" />
-                                        </div>
-                                    </Link>
-                                ))}
-                            </div>
-                        </section>
-                    )}
+                    {renderListsSection('hidden lg:block')}
                 </div>
 
                 {/* Main Content (Left) */}
                 <div id="resenas" className="order-2 lg:col-span-8 lg:order-first scroll-mt-24">
 
-                    {/* Cabecera de sección: pestañas y vista en una fila (las pestañas ya titulan la sección) */}
+                    {renderPhotoStrip('hidden lg:block mb-6')}
+
+                    {/* Cabecera de sección: «Reseñas» y, con tres o más, la vista */}
                     <div className="flex items-center justify-between gap-2 mb-4">
-                        <div className="flex min-w-0 gap-1 p-1 rounded-full bg-[var(--lt-card)] border border-[var(--lt-border)] overflow-x-auto hide-scrollbar">
-                            <button
-                                onClick={() => setGroupActiveTab('reviews')}
-                                className={`px-3.5 py-1.5 text-xs sm:text-sm font-bold rounded-full flex items-center gap-1.5 transition-all whitespace-nowrap ${groupActiveTab === 'reviews'
-                                    ? 'lt-on-accent shadow-md shadow-[var(--lt-accent-shadow)]'
-                                    : 'text-[var(--lt-text-muted)] hover:text-[var(--lt-text)]'
-                                    }`}
-                                style={groupActiveTab === 'reviews' ? { backgroundImage: 'var(--lt-accent-grad)' } : undefined}
-                            >
-                                <MessageSquare className="w-3.5 h-3.5" /> Reseñas ({reviews.length})
-                            </button>
-                            {stats && stats.photos.length > 0 && (
-                                <button
-                                    onClick={() => setGroupActiveTab('photos')}
-                                    className={`px-3.5 py-1.5 text-xs sm:text-sm font-bold rounded-full flex items-center gap-1.5 transition-all whitespace-nowrap ${groupActiveTab === 'photos'
-                                        ? 'lt-on-accent shadow-md shadow-[var(--lt-accent-shadow)]'
-                                        : 'text-[var(--lt-text-muted)] hover:text-[var(--lt-text)]'
-                                        }`}
-                                    style={groupActiveTab === 'photos' ? { backgroundImage: 'var(--lt-accent-grad)' } : undefined}
-                                >
-                                    <ImageIcon className="w-3.5 h-3.5" /> Fotos ({stats.photos.length})
-                                </button>
-                            )}
-                        </div>
+                        <h2 className="flex items-center gap-2 text-base md:text-lg font-display font-bold leading-tight text-[var(--lt-text)]">
+                            <span className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 bg-[var(--lt-accent-soft)] text-[var(--lt-accent)]">
+                                <MessageSquare className="w-3.5 h-3.5" />
+                            </span>
+                            Reseñas
+                            <span className="text-sm font-semibold text-[var(--lt-text-muted)]">{reviews.length}</span>
+                        </h2>
                         {/* Con una o dos reseñas, cambiar de vista no aporta: menos botones. */}
-                        {groupActiveTab === 'reviews' && reviews.length >= 3 && (
+                        {reviews.length >= 3 && (
                             <div className="flex shrink-0 bg-[var(--lt-card)] rounded-full p-1 border border-[var(--lt-border)]">
                                 <button
                                     onClick={() => setReviewViewMode('list')}
@@ -1055,44 +1090,17 @@ export const GroupPage: React.FC = () => {
                         )}
                     </div>
 
-                    {/* Photos Tab */}
-                    {groupActiveTab === 'photos' && stats && stats.photos.length > 0 && (
-                        <div className="animate-fade-in">
-                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3">
-                                {stats.photos.map((url, i) => (
-                                    <div
-                                        key={i}
-                                        onClick={() => { setLightboxIndex(i); setIsLightboxOpen(true); }}
-                                        className="aspect-square rounded-2xl overflow-hidden cursor-pointer bg-[var(--lt-card)] relative group border border-[var(--lt-border)]"
-                                    >
-                                        <ProgressiveImage
-                                            src={url}
-                                            alt={`Foto ${i}`}
-                                            containerClassName="w-full h-full"
-                                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                            fallback={
-                                                <div className="w-full h-full flex items-center justify-center bg-[var(--lt-card)]">
-                                                    <ImageIcon className="w-6 h-6 text-[var(--lt-text-muted)] opacity-50" />
-                                                </div>
-                                            }
-                                        />
-                                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                                            <ZoomIn className="w-6 h-6 text-white drop-shadow-md" />
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                            <Lightbox
-                                isOpen={isLightboxOpen}
-                                onClose={() => setIsLightboxOpen(false)}
-                                images={stats.photos}
-                                initialIndex={lightboxIndex}
-                            />
-                        </div>
+                    {stats && stats.photos.length > 0 && (
+                        <Lightbox
+                            isOpen={isLightboxOpen}
+                            onClose={() => setIsLightboxOpen(false)}
+                            images={stats.photos}
+                            initialIndex={lightboxIndex}
+                        />
                     )}
 
                     {/* Reviews Tab */}
-                    {groupActiveTab === 'reviews' && (<>
+                    <>
 
                         {/* Reviews Grid */}
                         {reviews.length > 0 ? (
@@ -1207,7 +1215,8 @@ export const GroupPage: React.FC = () => {
                                 </button>
                             </div>
                         )}
-                    </>)}
+                    </>
+                    {renderListsSection('lg:hidden mt-6')}
                 </div>
             </main>
 

@@ -46,6 +46,7 @@ import { HomeFeedCard } from '../components/home/HomeFeedCard';
 import type { HomeFeedCard as HomeFeedCardData } from '../lib/homeFeeds';
 import { useSearchEggs } from '../components/surprises/useSearchEggs';
 import { MarqueeText } from '../components/ui/MarqueeText';
+import { ENTITY_KINDS, type EntityKind } from '../lib/entityKinds';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -54,6 +55,8 @@ const RECENT_SEARCHES_KEY = 'listopic_recent_searches';
 const TAB_LABELS: Record<string, string> = {
     lists: 'Listas', places: 'Sitios', users: 'Gente', items: 'Platos',
 };
+// Pestañas con el emoji y el color de su tipo (lib/entityKinds).
+const TAB_KINDS: Record<string, EntityKind | undefined> = { lists: 'list', places: 'place', items: 'dish' };
 const TAB_ICONS: Record<string, React.ElementType> = {
     lists: ListIcon, places: MapIcon, users: Users, items: MessageCircle,
 };
@@ -1643,6 +1646,7 @@ export const SearchPage: React.FC = () => {
         includeClosed: includeClosedPlaces,
     };
 
+    const activeKind = TAB_KINDS[activeTab === 'grouped_items' ? 'items' : activeTab];
     return (
         <div className="min-h-screen bg-[var(--lt-bg)] pt-safe-20 pb-28 md:pb-20">
             <InstantSearch
@@ -1666,11 +1670,21 @@ export const SearchPage: React.FC = () => {
                                 <button key={key} role="tab" aria-selected={isActive} onClick={() => handleTabChange(key)}
                                     className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-bold transition-all whitespace-nowrap shrink-0 border ${isActive ? 'border-transparent lt-on-accent shadow-lg shadow-[var(--lt-accent-shadow)]' : 'border-[var(--lt-border)] bg-[var(--lt-card)] text-[var(--lt-text-muted)] hover:text-[var(--lt-text)] hover:border-[var(--lt-accent-border)]'}`}
                                     style={isActive ? { backgroundImage: 'var(--lt-accent-grad)' } : undefined}>
-                                    <Icon className="w-4 h-4" /> {key === 'all' ? 'Todo' : (TAB_LABELS[key] || key)}
+                                    {TAB_KINDS[key]
+                                        ? <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full text-[11px]" style={{ backgroundColor: ENTITY_KINDS[TAB_KINDS[key]].color }}>{ENTITY_KINDS[TAB_KINDS[key]].emoji}</span>
+                                        : <Icon className="w-4 h-4" />} {key === 'all' ? 'Todo' : (TAB_LABELS[key] || key)}
                                 </button>
                             );
                         })}
                     </div>
+                    {/* Qué es lo que estás buscando, en una línea. */}
+                    {!showLanding && (
+                        <p className="mt-2 text-xs font-medium text-[var(--lt-text-muted)]">
+                            {activeKind
+                                ? `${ENTITY_KINDS[activeKind].emoji} ${ENTITY_KINDS[activeKind].plural}: ${ENTITY_KINDS[activeKind].hint.toLowerCase()}.`
+                                : activeTab === 'users' ? '👥 Gente: perfiles de quienes valoran.' : '🏆 Listas, 📍 sitios y 🍽️ platos a la vez.'}
+                        </p>
+                    )}
                 </div>
 
                 <SearchErrorNotice />
@@ -1684,11 +1698,11 @@ export const SearchPage: React.FC = () => {
                 ) : activeTab === 'all' ? (
                     <div className="px-4 lg:px-8">
                         <AllTabEmptyState hasQuery={parsedQuery.cleanedQuery.trim().length > 0} />
-                        <FederatedSection indexName={INDEX_NAMES.lists} title="Listas" subtitle="Rankings con opinión propia" type="lists" icon={ListIcon} query={parsedQuery.cleanedQuery} filters={NOT_MINILIST} onViewAll={() => { setListKind('lists'); handleTabChange('lists'); }} />
+                        <FederatedSection indexName={INDEX_NAMES.lists} title="Listas" subtitle="🏆 El ranking de un plato" type="lists" icon={ListIcon} query={parsedQuery.cleanedQuery} filters={NOT_MINILIST} onViewAll={() => { setListKind('lists'); handleTabChange('lists'); }} />
                         <FederatedSection indexName={INDEX_NAMES.lists} title="Minilistas" subtitle="Concursos, barrios y grupos dentro de una lista" type="lists" icon={Layers} query={parsedQuery.cleanedQuery} filters={ONLY_MINILIST} onViewAll={() => { setListKind('mini'); handleTabChange('lists'); }} />
-                        <FederatedSection indexName={INDEX_NAMES.places} title="Sitios" subtitle="Donde ir a comprobarlo" type="places" icon={MapIcon} query={parsedQuery.cleanedQuery} filters={joinAlgoliaFilters([getDefaultClosedFilter('places'), PLACES_WITH_REVIEWS_FILTER])} onViewAll={() => handleTabChange('places')} />
+                        <FederatedSection indexName={INDEX_NAMES.places} title="Sitios" subtitle="📍 Bares y restaurantes" type="places" icon={MapIcon} query={parsedQuery.cleanedQuery} filters={joinAlgoliaFilters([getDefaultClosedFilter('places'), PLACES_WITH_REVIEWS_FILTER])} onViewAll={() => handleTabChange('places')} />
                         <FederatedSection indexName={INDEX_NAMES.users} title="Usuarios" subtitle="Gente que opina (y mucho)" type="users" icon={Users} query={parsedQuery.cleanedQuery} onViewAll={() => handleTabChange('users')} />
-                        <FederatedSection indexName={INDEX_NAMES.items} title="Platos" subtitle="Platos y cosas concretas en un sitio" type="grouped_items" icon={MessageCircle} query={parsedQuery.cleanedQuery} filters={joinAlgoliaFilters([getDefaultClosedFilter('items'), HIDE_BOT_ONLY])} onViewAll={() => handleTabChange('items')} />
+                        <FederatedSection indexName={INDEX_NAMES.items} title="Platos" subtitle="🍽️ Un plato concreto de un sitio" type="grouped_items" icon={MessageCircle} query={parsedQuery.cleanedQuery} filters={joinAlgoliaFilters([getDefaultClosedFilter('items'), HIDE_BOT_ONLY])} onViewAll={() => handleTabChange('items')} />
                     </div>
                 ) : (
                     <Index indexName={activeIndexName}>
