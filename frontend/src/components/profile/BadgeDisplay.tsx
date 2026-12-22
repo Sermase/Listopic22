@@ -173,13 +173,23 @@ export const BadgeDisplay: React.FC<BadgeDisplayProps> = ({
     );
   }
 
-  return (
-    <div className={cn("grid gap-3 md:grid-cols-2", className)}>
-      {orderedBadges.map((badge) => {
+  // Detallada: ganadas en mosaico, las 3 más cerca en grande y el resto en un desplegable.
+  const progressOf = (badge: (typeof orderedBadges)[number]) =>
+    metrics ? getBadgeProgress(badge, metrics, earnedBadgeIds) : null;
+  const earnedBadges = orderedBadges.filter((badge) => earnedSet.has(badge.id));
+  const pendingBadges = orderedBadges
+    .filter((badge) => !earnedSet.has(badge.id))
+    .sort((a, b) => {
+      const secret = Number(isSecretBadge(a)) - Number(isSecretBadge(b));
+      if (secret !== 0) return secret;
+      return (progressOf(b)?.ratio ?? 0) - (progressOf(a)?.ratio ?? 0);
+    });
+  const nearBadges = pendingBadges.slice(0, 3);
+  const restBadges = pendingBadges.slice(3);
+
+  const renderDetailedCard = (badge: (typeof orderedBadges)[number]) => {
         const isEarned = earnedSet.has(badge.id);
-        const progress = metrics
-          ? getBadgeProgress(badge, metrics, earnedBadgeIds)
-          : null;
+        const progress = progressOf(badge);
 
         const hidden = !isEarned && isSecretBadge(badge);
 
@@ -273,7 +283,45 @@ export const BadgeDisplay: React.FC<BadgeDisplayProps> = ({
             )}
           </article>
         );
-      })}
+  };
+
+  return (
+    <div className={cn("space-y-5", className)}>
+      {earnedBadges.length > 0 && (
+        <div className="lt-stagger grid grid-cols-4 gap-2 sm:grid-cols-5">
+          {earnedBadges.map((badge) => (
+            <button
+              key={badge.id}
+              type="button"
+              onClick={() => setSelectedShowcaseBadgeId(badge.id)}
+              className="lt-badge-tile flex min-w-0 flex-col items-center gap-1.5 rounded-2xl p-1.5 text-center"
+              title={badge.name}
+            >
+              <span className="flex h-14 w-14 items-center justify-center rounded-full border border-amber-100/30 bg-gradient-to-br from-[#f8d26c] via-[#d9961f] to-[#8f4a06] shadow-[0_10px_26px_rgba(217,119,6,0.3)]">
+                {renderBadgeFace(badge, badge.imageUrl ? "h-8 w-8 object-contain" : badge.icon ? "text-2xl" : "h-6 w-6 text-white")}
+              </span>
+              <span className="line-clamp-2 text-[10px] font-bold leading-tight text-amber-200">{badge.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {nearBadges.length > 0 && (
+        <div>
+          <div className="mb-2 text-[11px] font-black uppercase tracking-[0.2em] text-[var(--lt-text-muted)]">Lo siguiente</div>
+          <div className="lt-stagger grid gap-3 md:grid-cols-2">{nearBadges.map(renderDetailedCard)}</div>
+        </div>
+      )}
+
+      {restBadges.length > 0 && (
+        <details className="group">
+          <summary className="cursor-pointer list-none rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-center text-sm font-bold text-[var(--lt-text-muted)] hover:text-[var(--lt-text)] [&::-webkit-details-marker]:hidden">
+            <span className="group-open:hidden">Ver las {restBadges.length} que faltan</span>
+            <span className="hidden group-open:inline">Ocultar las que faltan</span>
+          </summary>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">{restBadges.map(renderDetailedCard)}</div>
+        </details>
+      )}
       {infoModal}
     </div>
   );

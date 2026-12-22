@@ -2236,3 +2236,13 @@ html.lt-no-pull-refresh, html.lt-no-pull-refresh body { overscroll-behavior-y: n
     .lt-panel-up { animation: lt-sheet-up .42s var(--lt-ease-out); }
 }
 @media (prefers-reduced-motion: reduce) { .lt-panel-up { animation: none; } }
+/* Perfil: la tira de nivel se llena al entrar; la medalla ganada brilla una vez. */
+.lt-level-grow { transform-origin: left; animation: lt-grow-x 1.1s .25s var(--lt-ease-out) both; }
+.lt-card-in { animation: lt-dialog-in .42s var(--lt-spring-soft) both; }
+.lt-badge-tile { transition: transform .3s var(--lt-spring); }
+.lt-badge-tile:active { transform: scale(.94); }
+@media (prefers-reduced-motion: reduce) {
+    .lt-level-grow, .lt-card-in { animation: none; }
+    .lt-badge-tile { transition: none; }
+    .lt-badge-tile:active { transform: none; }
+}
