@@ -1353,7 +1353,9 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                                         <div className="min-w-0">
                                             <p className="text-sm font-black text-[var(--lt-text)]">👋 ¿Primera vez valorando?</p>
                                             <p className="mt-0.5 text-xs leading-snug text-[var(--lt-text-muted)]">
-                                                Pones nota a un plato que has probado en un sitio. Tu nota lo sube o lo baja en el ranking de su lista.
+                                                {wholePlace
+                                                    ? 'Pones nota a un sitio que has visitado (una playa, un mirador…). Tu nota lo sube o lo baja en el ranking de su lista.'
+                                                    : 'Pones nota a un plato que has probado en un sitio. Tu nota lo sube o lo baja en el ranking de su lista.'}
                                             </p>
                                         </div>
                                         <HelpTip topic="nota" />
@@ -1361,7 +1363,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                                     <ol className="lt-stagger space-y-1.5 text-xs text-[var(--lt-text)]">
                                         <li><b>🏆 Lista</b> · qué plato es: bravas, pizza, tortilla…</li>
                                         <li><b>📍 Sitio</b> · el bar o restaurante donde lo comiste</li>
-                                        <li><b>🍽️ Plato</b> · cómo se llama allí (o elige uno que ya esté)</li>
+                                        {!wholePlace && <li><b>🍽️ Plato</b> · cómo se llama allí (o elige uno que ya esté)</li>}
                                         <li><b>⭐ Notas</b> · de 0 a 10 en cada criterio; la media es tu nota</li>
                                     </ol>
                                     <button type="button" onClick={closeGuide} className="lt-press mt-3 w-full rounded-xl py-2 text-xs font-black lt-on-accent" style={{ backgroundImage: 'var(--lt-accent-grad)' }}>
