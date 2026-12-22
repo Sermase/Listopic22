@@ -37,7 +37,7 @@ import { MinilistCard } from '../components/MinilistCard';
 import { peopleLabel, toMinilistCard } from '../lib/minilists';
 import { SearchMapView } from '../components/SearchMapView';
 import { useLocation } from '../hooks/useLocation';
-import { useSheetDismiss } from '../hooks/useSheetDismiss';
+import { Modal } from '../components/ui/Modal';
 import { getPlaceTypeLabel, getPlaceTypeLabels } from '../utils/placeTypeLabels';
 import { fetchClosedStatusesForPlaceIds, isClosedPlaceStatus } from '../utils/placeStatus';
 import { placeCardScore } from '../lib/placeRating';
@@ -1353,7 +1353,6 @@ export const SearchPage: React.FC = () => {
         typeParam === 'all' ? {} : { [typeParam]: resolveSortValue(typeParam, sortParam) }
     ));
     const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-    const filtersRef = useSheetDismiss(() => setMobileFiltersOpen(false), mobileFiltersOpen);
     const [includeClosedPlaces, setIncludeClosedPlaces] = useState(false);
     const [geoActive, setGeoActive] = useState(() => (
         (typeParam === 'places' || typeParam === 'items') && geoParam
@@ -1715,41 +1714,29 @@ export const SearchPage: React.FC = () => {
                         />
 
                         {/* ── Mobile filter modal ───────────────────────────── */}
-                        {mobileFiltersOpen && (
-                            <div className="fixed inset-0 z-[2000] lg:hidden">
-                                <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMobileFiltersOpen(false)} />
-                                <div ref={filtersRef} role="dialog" aria-modal="true" aria-label="Filtros" className="absolute inset-x-0 bottom-0 flex max-h-[82dvh] flex-col rounded-t-3xl bg-[var(--lt-card-strong)] border-t border-[var(--lt-border)] shadow-2xl overflow-hidden animate-slide-up-modal">
-                                    <div className="px-5 pt-3 pb-3 border-b border-[var(--lt-border)]">
-                                        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--lt-border-strong)]" />
-                                        <div className="flex justify-between items-center gap-3">
-                                            <div className="min-w-0">
-                                                <h3 className="flex items-center gap-2 text-base font-bold text-[var(--lt-text)]">
-                                                    <span className="w-6 h-6 rounded-md flex items-center justify-center bg-[var(--lt-accent-soft)] text-[var(--lt-accent)]">
-                                                        <SlidersHorizontal className="w-3.5 h-3.5" />
-                                                    </span>
-                                                    Filtros
-                                                </h3>
-                                                <p className="text-xs text-[var(--lt-text-muted)] mt-0.5">Afina la búsqueda sin salir de la lista.</p>
-                                            </div>
-                                            <button onClick={() => setMobileFiltersOpen(false)} aria-label="Cerrar filtros" className="p-2 rounded-full bg-[var(--lt-card)] text-[var(--lt-text-muted)] hover:text-[var(--lt-text)]"><X className="w-5 h-5" /></button>
-                                        </div>
-                                    </div>
-                                    <div className="min-h-0 flex-1 p-4 overflow-y-auto overscroll-contain subtle-scrollbar">
-                                        <FilterContent activeTab={activeTab} includeClosed={includeClosedPlaces} onIncludeClosedChange={setIncludeClosedPlaces} />
-                                    </div>
-                                    <div className="border-t border-[var(--lt-border)] px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-                                        <button
-                                            type="button"
-                                            onClick={() => setMobileFiltersOpen(false)}
-                                            className="w-full rounded-2xl py-3 text-sm font-bold lt-on-accent shadow-lg shadow-[var(--lt-accent-shadow)]"
-                                            style={{ backgroundImage: 'var(--lt-accent-grad)' }}
-                                        >
-                                            Ver resultados
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
+                        <Modal
+                            isOpen={mobileFiltersOpen}
+                            onClose={() => setMobileFiltersOpen(false)}
+                            className="sm:max-w-md"
+                            closeLabel="Cerrar filtros"
+                            title={
+                                <span className="flex items-center gap-2 text-lg">
+                                    <SlidersHorizontal className="h-5 w-5 text-[var(--lt-accent)]" /> Filtros
+                                </span>
+                            }
+                            footer={
+                                <button
+                                    type="button"
+                                    onClick={() => setMobileFiltersOpen(false)}
+                                    className="lt-press w-full rounded-2xl py-3.5 text-sm font-bold lt-on-accent shadow-lg shadow-[var(--lt-accent-shadow)]"
+                                    style={{ backgroundImage: 'var(--lt-accent-grad)' }}
+                                >
+                                    Ver resultados
+                                </button>
+                            }
+                        >
+                            <FilterContent activeTab={activeTab} includeClosed={includeClosedPlaces} onIncludeClosedChange={setIncludeClosedPlaces} />
+                        </Modal>
 
                         {/* ══════════════════════════════════════════════════════
                             DESKTOP 3-PANEL: mapa expandido en tabs geo

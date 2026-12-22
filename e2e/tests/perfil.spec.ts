@@ -32,3 +32,13 @@ test('filtrar por una Lista con una valoración privada (Minilista) muestra toda
   expect(ids).not.toContain('mpriv');
   expect(errors).toEqual([]);
 });
+
+test('tocar una reseña de la galería la abre en una ventana que se cierra con «atrás»', async ({ page, errors }) => {
+  await page.locator('[data-review-id]').first().click();
+  const sheet = page.locator('[data-review-sheet]');
+  await expect(sheet).toBeVisible();
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveURL(/\/profile\/prolifica/);
+  expect(errors).toEqual([]);
+});

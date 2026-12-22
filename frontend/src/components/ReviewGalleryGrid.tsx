@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronUp } from 'lucide-react';
+import { Modal } from './ui/Modal';
 import { ProgressiveImage } from './ProgressiveImage';
 import { ReviewCard } from './ReviewCard';
 import { PlacePhotoPlaceholder } from './PlacePhotoPlaceholder';
@@ -37,42 +37,36 @@ const ReviewFallback: React.FC<{ title: string; subtitle?: string }> = ({ title,
     </div>
 );
 
-const ExpandedReview: React.FC<{
-    review: ReviewEntity;
+/** La reseña abierta en una ventana que se cierra arrastrando hacia abajo, con «atrás» o con la X. */
+const ReviewSheet: React.FC<{
+    review: ReviewEntity | null;
     onDelete?: (id: string) => void;
     onEdit?: (review: ReviewEntity) => void;
     onClose: () => void;
     reactionConfig?: { like?: string; dislike?: string };
     placeClosedStatus?: string;
 }> = ({ review, onDelete, onEdit, onClose, reactionConfig, placeClosedStatus }) => {
-    const ref = React.useRef<HTMLDivElement>(null);
-
-    React.useEffect(() => {
-        requestAnimationFrame(() => {
-            ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        });
-    }, []);
-
+    const title = review ? (review.placeName || review.itemName || 'Reseña') : '';
     return (
-        <div id={`profile-review-${review.id}`} ref={ref} className="col-span-3 md:col-span-4 lg:col-span-5 mb-4 scroll-mt-24 animate-[fade-in_0.2s_ease-out] flex flex-col">
-            <div className="flex justify-center mb-3">
-                <button
-                    onClick={(e) => { e.stopPropagation(); onClose(); }}
-                    className="flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 hover:from-indigo-500/20 hover:to-purple-500/20 text-gray-200 hover:text-white text-sm font-semibold rounded-full transition-all border border-[var(--lt-accent-border)] hover:border-[var(--lt-accent-border)] shadow-[0_0_15px_-3px_rgba(99,102,241,0.2)]"
-                    aria-label="Cerrar reseña"
-                >
-                    <ChevronUp className="w-4 h-4" />
-                    <span>Cerrar reseña</span>
-                </button>
-            </div>
-            <ReviewCard
-                review={review}
-                onDelete={onDelete}
-                onEdit={onEdit}
-                reactionConfig={reactionConfig}
-                placeClosedStatus={placeClosedStatus}
-            />
-        </div>
+        <Modal
+            isOpen={!!review}
+            onClose={onClose}
+            title={<span className="block truncate">{title}</span>}
+            closeLabel="Cerrar reseña"
+            bodyClassName="p-0 sm:p-2"
+        >
+            {review && (
+                <div id={`profile-review-${review.id}`} data-review-sheet={review.id}>
+                    <ReviewCard
+                        review={review}
+                        onDelete={onDelete}
+                        onEdit={onEdit}
+                        reactionConfig={reactionConfig}
+                        placeClosedStatus={placeClosedStatus}
+                    />
+                </div>
+            )}
+        </Modal>
     );
 };
 
@@ -84,7 +78,12 @@ export const ReviewGalleryGrid: React.FC<ReviewGalleryGridProps> = ({
     onEdit,
     reactionConfig,
     placeClosedStatus,
-}) => (
+}) => {
+    const openId = expandedReviewIds[0];
+    const openReview = openId ? reviews.find((r) => r.id === openId) ?? null : null;
+    const close = React.useCallback(() => setExpandedReviewIds([]), [setExpandedReviewIds]);
+    return (
+    <>
     <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1 sm:gap-2">
         {reviews.map((review: ReviewEntity) => {
             const reviewLike = review as ReviewEntity & { photos?: string[] };
@@ -92,30 +91,20 @@ export const ReviewGalleryGrid: React.FC<ReviewGalleryGridProps> = ({
             const isPlaceImage = !firstPhoto && !!review.placeMainImage;
             const photoUrl = firstPhoto || review.placeMainImage || null;
             const score = typeof review.overallRating === 'number' ? review.overallRating : Number(review.overallRating) || 0;
-            const isExpanded = expandedReviewIds.includes(review.id);
             const title = review.placeName || review.itemName || 'Lugar';
             const subtitle = review.itemName && review.itemName !== review.placeName ? review.itemName : undefined;
-
-            if (isExpanded) {
-                return (
-                    <ExpandedReview
-                        key={review.id}
-                        review={review}
-                        onDelete={onDelete}
-                        onEdit={onEdit}
-                        onClose={() => setExpandedReviewIds(prev => prev.filter(id => id !== review.id))}
-                        reactionConfig={reactionConfig}
-                        placeClosedStatus={placeClosedStatus}
-                    />
-                );
-            }
 
             return (
                 <div
                     key={review.id}
+                    id={`profile-review-tile-${review.id}`}
                     data-review-id={review.id}
-                    onClick={() => setExpandedReviewIds(prev => prev.includes(review.id) ? [] : [review.id])}
-                    className="lt-media-card group relative aspect-square bg-gray-800 rounded-lg overflow-hidden cursor-pointer border border-[var(--lt-bg)] hover:border-[var(--lt-accent-border)] transition-colors"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Ver reseña: ${title}${subtitle ? `, ${subtitle}` : ''}`}
+                    onClick={() => setExpandedReviewIds([review.id])}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpandedReviewIds([review.id]); } }}
+                    className="lt-press lt-media-card group relative aspect-square bg-gray-800 rounded-lg overflow-hidden cursor-pointer border border-[var(--lt-bg)] hover:border-[var(--lt-accent-border)] transition-colors"
                 >
                     {photoUrl ? (
                         <>
@@ -148,4 +137,15 @@ export const ReviewGalleryGrid: React.FC<ReviewGalleryGridProps> = ({
             );
         })}
     </div>
-);
+
+    <ReviewSheet
+        review={openReview}
+        onDelete={onDelete}
+        onEdit={onEdit}
+        onClose={close}
+        reactionConfig={reactionConfig}
+        placeClosedStatus={placeClosedStatus}
+    />
+    </>
+    );
+};
