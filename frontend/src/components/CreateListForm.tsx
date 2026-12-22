@@ -1,3 +1,5 @@
+import { defaultRatedSubject, type RatedSubject } from '../lib/listNoun';
+import { RatedSubjectPicker } from './list/RatedSubjectPicker';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -50,12 +52,14 @@ interface CreateListFormProps {
     parentTags?: string[]; // Tags from parent list
     /** La Minilista hereda la categoría de su madre (sin elegirla otra vez). */
     parentCategoryId?: string;
+    /** …y lo que se valora (sitio entero o algo del sitio). */
+    parentRatedSubject?: RatedSubject;
     initialData?: Partial<ListEntity>; // For editing in the future
     onSuccess: (newListId: string, options?: { contest: boolean }) => void;
     onCancel: () => void;
 }
 
-export const CreateListForm: React.FC<CreateListFormProps> = ({ parentListId, parentListName, parentListImage, parentCriteria, parentScoringWeights, parentIsPublic = true, parentTags, parentCategoryId, initialData, onSuccess, onCancel }) => {
+export const CreateListForm: React.FC<CreateListFormProps> = ({ parentListId, parentListName, parentListImage, parentCriteria, parentScoringWeights, parentIsPublic = true, parentTags, parentCategoryId, parentRatedSubject, initialData, onSuccess, onCancel }) => {
     const { user } = useAuth();
     const { showToast } = useToast();
     const queryClient = useQueryClient();
@@ -71,6 +75,11 @@ export const CreateListForm: React.FC<CreateListFormProps> = ({ parentListId, pa
     // NOTE: In the original page, categoryId helps prefill tags/criteria.
     const [categoryId, setCategoryId] = useState('');
     const [categories, setCategories] = useState<CategoryDoc[]>([]);
+    // «¿Qué se valora aquí?»: null = lo que diga la categoría (Hmm... → algo del sitio; el resto → el sitio).
+    const [ratedSubjectChoice, setRatedSubjectChoice] = useState<RatedSubject | null>(null);
+    const ratedSubject: RatedSubject = parentListId
+        ? (parentRatedSubject ?? defaultRatedSubject(parentCategoryId))
+        : (ratedSubjectChoice ?? defaultRatedSubject(categoryId));
     // Modo concurso (solo Minilistas): se despliegan las fechas; los aspirantes van después en su ventana.
     const [contestOn, setContestOn] = useState(false);
     const [contestStart, setContestStart] = useState('');
@@ -304,7 +313,7 @@ export const CreateListForm: React.FC<CreateListFormProps> = ({ parentListId, pa
             };
             const docRef = await writeWithOptionalFields((includeWeights) => addDoc(
                 collection(db, 'lists'),
-                includeWeights ? { ...newListData, scoringWeights, defaultDiet: vegetarianByDefault ? 'vegetarian' : 'none' } : newListData,
+                includeWeights ? { ...newListData, scoringWeights, defaultDiet: vegetarianByDefault ? 'vegetarian' : 'none', ratedSubject } : newListData,
             ));
 
             if (imageFile) {
@@ -391,6 +400,10 @@ export const CreateListForm: React.FC<CreateListFormProps> = ({ parentListId, pa
                         ))}
                     </select>
                 </div>
+                )}
+
+                {!parentListId && categoryId && (
+                    <RatedSubjectPicker value={ratedSubject} onChange={setRatedSubjectChoice} />
                 )}
 
                 <div>

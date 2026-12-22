@@ -1,3 +1,4 @@
+import { listRatesWholePlace } from '../lib/listNoun';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { HelpTip } from './HelpTip';
 import { createPortal } from 'react-dom';
@@ -328,6 +329,22 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
     const chosenElement = elementOptions.find((element) => itemNameKey(element.name) === chosenElementKey) || null;
     const showItemNameInput = elementOptions.length === 0 || writeNewItem || (Boolean(chosenElementKey) && !chosenElement);
     // Una reseña por persona y plato (lib/reviewUniqueness): las tuyas de ese sitio en la lista.
+    // Playas, miradores…: el sitio es el elemento y su nombre hace de «plato»
+    // (así la regla de una reseña por persona y elemento sigue valiendo).
+    const wholePlace = Boolean(listData) && listRatesWholePlace(listData as { ratedSubject?: unknown; categoryId?: unknown });
+    const wholePlaceName = wholePlace ? (selectedPlace?.name || '').trim() : '';
+    const autoItemNameRef = useRef('');
+    useEffect(() => {
+        if (wholePlaceName) {
+            autoItemNameRef.current = wholePlaceName;
+            setItemName(wholePlaceName);
+        } else if (autoItemNameRef.current) {
+            // Se cambió a una lista de platos: el nombre puesto solo no vale como plato.
+            const auto = autoItemNameRef.current;
+            autoItemNameRef.current = '';
+            setItemName((current) => (current === auto ? '' : current));
+        }
+    }, [wholePlaceName]);
     const reviewListId = listData?.parentListId || internalListId;
     const reviewVisibility = listData?.visibility === 'private' ? 'private' : 'public';
     const reviewSublistId = listData?.parentListId ? internalListId : null;
@@ -1214,7 +1231,8 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
     const steps = [
         { id: 'list', emoji: '🏆', label: 'Lista', done: !!internalListId },
         { id: 'place', emoji: '📍', label: 'Sitio', done: !!(selectedPlace || prefillPlaceId) },
-        { id: 'dish', emoji: '🍽️', label: 'Plato', done: !!itemName.trim() },
+        // En Playas y similares el sitio es lo que se valora: no hay paso «Plato».
+        ...(wholePlace ? [] : [{ id: 'dish', emoji: '🍽️', label: 'Plato', done: !!itemName.trim() }]),
         ...(criteriaLoaded && hasComputingCriteria ? [{ id: 'notes', emoji: '⭐', label: 'Notas', done: scoreSummary.complete }] : []),
     ];
     const stepsDone = steps.filter((st) => st.done).length;
@@ -1366,6 +1384,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                             </div>
 
                             {/* ── Sección: ¿Qué probaste? ─────────────── */}
+                            {!wholePlace && (
                             <div data-step="dish" className={`rounded-2xl border border-white/5 bg-white/[0.02] p-4 space-y-3 ${itemName.trim() ? 'lt-section-done' : ''}`}>
                                 <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--lt-success)] flex items-center gap-1.5">
                                     <span>🍽️</span> ¿Qué probaste?
@@ -1443,6 +1462,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                                 </div>
                                 )}
                             </div>
+                            )}
 
                             {sameElementReview && (
                                 <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100">
@@ -1762,7 +1782,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                             <p className="text-center text-[11px] text-[var(--lt-text-muted)] mt-2">
                                 {[
                                     (!selectedPlace && !prefillPlaceId) && '📍 Elige un sitio',
-                                    !itemName.trim() && '🍽️ Añade qué probaste',
+                                    !wholePlace && !itemName.trim() && '🍽️ Añade qué probaste',
                                     !internalListId && '📋 Elige una lista',
                                     criteriaLoaded && hasComputingCriteria && !scoreSummary.complete
                                         && `⭐ Puntúa todos los criterios (${scoreSummary.scoredCount}/${scoreSummary.requiredCount})`,

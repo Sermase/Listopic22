@@ -38,7 +38,7 @@ import { usePreferences } from '../context/PreferencesContext';
 import { HelpTip } from '../components/HelpTip';
 import { compareElementsByRank, isScoreValue, reviewScoreForList } from '../lib/scoring';
 import { elementKey, rankListElements } from '../lib/listElements';
-import { listItemNoun } from '../lib/listNoun';
+import { listItemNoun, listRatedSubject } from '../lib/listNoun';
 import { scoreBadgeStyle } from '../lib/scoreScale';
 import { useStoredChoice } from '../hooks/useStoredChoice';
 import { AREA_STORAGE_KEY, buildAreaOptions, decodeArea, distanceLabel, encodeArea, geoAreaLabel, inferUserGeo, localAreaOptions, matchesArea, primaryContextRank, reachableRange, type GeoFields, type ListArea } from '../lib/geoAreas';
@@ -203,6 +203,8 @@ export const ListPage: React.FC = () => {
     const [sortMode, setSortMode] = useState<'rating' | 'newest' | 'oldest' | 'count'>('rating');
     const { list, reviews, sublists, loading, error } = useListDetails(listId);
     const listCategoryId = (list as { categoryId?: string } | null | undefined)?.categoryId;
+    // Playas, miradores…: el sitio es el elemento (sin agrupar por plato).
+    const listSubject = listRatedSubject(list as { ratedSubject?: unknown; categoryId?: unknown } | null | undefined);
     const { user } = useAuth();
     const { openAuthPrompt } = useAuthPrompt();
 
@@ -254,7 +256,8 @@ export const ListPage: React.FC = () => {
     // Vista (Ranking / Mosaico) y agrupación: se recuerdan en este navegador.
     // Ranking por defecto (clave nueva para que todos empiecen ahí).
     const [viewMode, setViewMode] = useStoredChoice('listopic_list_view_v2', ['list', 'gallery'] as const, 'list');
-    const [groupingMode, setGroupingMode] = useStoredChoice('listopic_list_grouping', ['place', 'dish'] as const, 'dish');
+    const [storedGrouping, setGroupingMode] = useStoredChoice('listopic_list_grouping', ['place', 'dish'] as const, 'dish');
+    const groupingMode: 'place' | 'dish' = listSubject === 'place' ? 'place' : storedGrouping;
 
     // Check for editId param
     const queryParams = new URLSearchParams(routerLocation.search);
@@ -1775,8 +1778,8 @@ export const ListPage: React.FC = () => {
                         <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-[var(--lt-text-muted)] font-medium" aria-live="polite">
                             <span>
                                 {filteredItemsAll.length < totalElements
-                                    ? `${filteredItemsAll.length} de ${totalElements} ${listItemNoun(listCategoryId, totalElements, groupingMode)}`
-                                    : `${filteredItemsAll.length} ${listItemNoun(listCategoryId, filteredItemsAll.length, groupingMode)}`}
+                                    ? `${filteredItemsAll.length} de ${totalElements} ${listItemNoun(listSubject, totalElements, groupingMode)}`
+                                    : `${filteredItemsAll.length} ${listItemNoun(listSubject, filteredItemsAll.length, groupingMode)}`}
                             </span>
                             <span aria-hidden>·</span>
                             <AreaSelect
@@ -2055,6 +2058,7 @@ export const ListPage: React.FC = () => {
                         parentIsPublic={list.isPublic === true || list.visibility === 'public'}
                         parentTags={list.availableTags}
                         parentCategoryId={listCategoryId}
+                        parentRatedSubject={listSubject}
                     />
                 )
             }
@@ -2087,7 +2091,7 @@ export const ListPage: React.FC = () => {
                 criticOnly={criticOnly}
                 setCriticOnly={setCriticOnly}
                 groupByPlace={groupingMode === 'place'}
-                setGroupByPlace={(v) => setGroupingMode(v ? 'place' : 'dish')}
+                setGroupByPlace={listSubject === 'place' ? undefined : (v) => setGroupingMode(v ? 'place' : 'dish')}
                 resultCount={filteredItemsAll.length}
                 contest={isContestList ? { show: contestShow, setShow: setContestShow, unratedCount: pendingElements.length } : undefined}
             />

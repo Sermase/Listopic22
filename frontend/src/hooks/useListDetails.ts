@@ -57,6 +57,8 @@ export interface ReviewEntity {
     placeClosedStatus?: string | null;
     /** El sitio ya no sirve este plato. */
     itemUnavailable?: boolean;
+    /** Su lista valora el sitio entero (Playas…): no es un plato del sitio. */
+    ratesWholePlace?: boolean;
     accessibilityOptions?: Record<string, unknown> | string[];
     accessibility?: Record<string, unknown> | string[];
     placeAccessibilityOptions?: Record<string, unknown> | string[];

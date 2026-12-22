@@ -1,3 +1,4 @@
+import type { RatedSubject } from '../lib/listNoun';
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Plus, ChevronRight, Layers, Search } from 'lucide-react';
 import { collection, query, where, getDocs } from 'firebase/firestore';
@@ -32,9 +33,10 @@ interface SublistsModalProps {
     parentIsPublic?: boolean;
     parentTags?: string[]; // Tags from parent list
     parentCategoryId?: string;
+    parentRatedSubject?: RatedSubject;
 }
 
-export const SublistsModal: React.FC<SublistsModalProps> = ({ listId, listName, isOpen, onClose, sublists: initialSublists, parentCriteria, parentScoringWeights, parentTags, parentCategoryId, parentIsPublic = true }) => {
+export const SublistsModal: React.FC<SublistsModalProps> = ({ listId, listName, isOpen, onClose, sublists: initialSublists, parentCriteria, parentScoringWeights, parentTags, parentCategoryId, parentRatedSubject, parentIsPublic = true }) => {
     const { user } = useAuth();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
@@ -196,6 +198,7 @@ export const SublistsModal: React.FC<SublistsModalProps> = ({ listId, listName, 
                             parentIsPublic={parentIsPublic}
                             parentTags={parentTags}
                             parentCategoryId={parentCategoryId}
+                            parentRatedSubject={parentRatedSubject}
                             onSuccess={handleCreateSuccess}
                             onCancel={() => setView('list')}
                             initialData={{

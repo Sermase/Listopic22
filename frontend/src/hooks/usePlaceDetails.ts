@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { listRatesWholePlace } from '../lib/listNoun';
 import type { AptFor } from '../lib/aptFor';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { collection, collectionGroup, query, where, getDocs, doc, getDoc, getDocFromServer, limit, or, orderBy } from 'firebase/firestore';
@@ -497,6 +498,7 @@ async function fetchPlaceDetails(placeId: string): Promise<PlaceDetails> {
             placeCity: placeData?.city || r.placeCity,
             placeClosedStatus: placeData?.closedStatus || null,
             itemUnavailable: isItemUnavailable(placeData, r.itemName),
+            ratesWholePlace: listData ? listRatesWholePlace(listData) : false,
         };
     });
 

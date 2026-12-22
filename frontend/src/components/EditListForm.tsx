@@ -1,3 +1,5 @@
+import { listRatedSubject, type RatedSubject } from '../lib/listNoun';
+import { RatedSubjectPicker } from './list/RatedSubjectPicker';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useUserProfile } from '../hooks/useUserProfile';
@@ -59,6 +61,7 @@ interface EditableListData {
     reviewCount?: number;
     scoringWeights?: Record<string, number>;
     defaultDiet?: 'vegetarian' | 'none';
+    ratedSubject?: RatedSubject;
 }
 
 interface EditListFormProps {
@@ -115,6 +118,8 @@ export const EditListForm: React.FC<EditListFormProps> = ({ listId, onSuccess, o
     const [categoryLockedTags, setCategoryLockedTags] = useState<string[]>([]);
     const [categoryTags, setCategoryTags] = useState<string[]>([]);
     const [vegetarianByDefault, setVegetarianByDefault] = useState(false);
+    const [ratedSubject, setRatedSubject] = useState<RatedSubject>('item');
+    const [hasReviews, setHasReviews] = useState(false);
     // Al cambiar la dieta por defecto, las fijas cambian («Vegetariano» ↔ «Lleva carne o pescado»).
     const changeVegetarianByDefault = (on: boolean) => {
         setVegetarianByDefault(on);
@@ -161,6 +166,8 @@ export const EditListForm: React.FC<EditListFormProps> = ({ listId, onSuccess, o
                 const vegDefault = isDefaultVegetarian(data);
                 setCategoryTags(fixedTags);
                 setVegetarianByDefault(vegDefault);
+                setRatedSubject(listRatedSubject(data));
+                setHasReviews((data.reviewCount ?? 0) > 0);
                 setCustomTags(listTagsWithDiet(fixedTags, data.availableTags, vegDefault));
                 setCategoryLockedTags(lockedCategoryTags(dietFixedTags(fixedTags, vegDefault), data.availableTags));
 
@@ -325,7 +332,7 @@ export const EditListForm: React.FC<EditListFormProps> = ({ listId, onSuccess, o
                 publicAccess: isPublic ? publicAccess : 'reader',
                 visibility: newVisibility,
                 criteriaDefinition: criteriaDefinitionMap,
-                ...(includeWeights ? { scoringWeights, defaultDiet: vegetarianByDefault ? 'vegetarian' : 'none' } : {}),
+                ...(includeWeights ? { scoringWeights, defaultDiet: vegetarianByDefault ? 'vegetarian' : 'none', ...(parentListId ? {} : { ratedSubject }) } : {}),
                 availableTags: finalTags
             }));
 
@@ -533,6 +540,14 @@ export const EditListForm: React.FC<EditListFormProps> = ({ listId, onSuccess, o
                 )}
 
                 <div className="border-t border-white/5 pt-6" />
+
+                {!parentListId && (
+                    <RatedSubjectPicker
+                        value={ratedSubject}
+                        onChange={setRatedSubject}
+                        note={hasReviews ? 'Cambiarlo no toca las notas: solo cambia cómo se agrupan y a qué página lleva cada puesto.' : undefined}
+                    />
+                )}
 
                 <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--lt-border)] bg-[var(--lt-glass)] px-3 py-2.5">
                     <span className="min-w-0">
