@@ -1,5 +1,6 @@
 import React from 'react';
 import { MapPin, ChevronDown } from 'lucide-react';
+import { Select, type SelectOption } from './ui/Select';
 import { RANGE_STEPS_KM } from '../context/FilterContext';
 import { distanceLabel, geoAreaLabel, LOCAL_LEVELS, nearestLabel, reachableRangeSteps, type AreaOption, type GeoLevel } from '../lib/geoAreas';
 
@@ -44,85 +45,51 @@ export const AreaSelect: React.FC<AreaSelectProps> = ({ value, range, options, o
     const isFiltering = value !== 'r:all';
     const distanceGroup = nearestKm !== null ? `Distancia · lo más cerca está ${nearestLabel(nearestKm)}` : 'Distancia';
 
-    const choices = (
-        <>
-            <optgroup label={distanceGroup}>
-                {steps.map((km) => <option key={km} value={`r:${km}`}>{distanceLabel(km)}</option>)}
-                <option value="r:all">Sin límite de distancia</option>
-            </optgroup>
-            {mode === 'local' ? (
-                LOCAL_LEVELS.some((level) => options[level].length > 0) && (
-                    <optgroup label="Donde estás">
-                        {LOCAL_LEVELS.flatMap((level) => options[level].map((option) => (
-                            <option key={`${level}:${option.value}`} value={`${level}:${option.value}`}>
-                                {option.label} ({option.count})
-                            </option>
-                        )))}
-                    </optgroup>
-                )
-            ) : levels.map((level) => options[level].length > 0 && (
-                <optgroup key={level} label={GROUP_LABELS[level]}>
-                    {options[level].map((option) => (
-                        <option key={`${level}:${option.value}`} value={`${level}:${option.value}`}>
-                            {option.label} ({option.count})
-                        </option>
-                    ))}
-                </optgroup>
-            ))}
-            {mode === 'local' && onExplore && (
-                <optgroup label="Otras zonas">
-                    <option value={EXPLORE_OPTION_VALUE}>Explorar otra zona en Buscar…</option>
-                </optgroup>
-            )}
-        </>
-    );
-    const handleChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-        if (event.target.value === EXPLORE_OPTION_VALUE) { onExplore?.(); return; }
-        onChange(event.target.value);
+    const choices: SelectOption[] = [
+        ...steps.map((km) => ({ value: `r:${km}`, label: distanceLabel(km), group: distanceGroup })),
+        { value: 'r:all', label: 'Sin límite de distancia', group: distanceGroup },
+        ...(mode === 'local'
+            ? LOCAL_LEVELS.flatMap((level) => options[level].map((option) => ({
+                value: `${level}:${option.value}`, label: `${option.label} (${option.count})`, group: 'Donde estás',
+            })))
+            : levels.flatMap((level) => options[level].map((option) => ({
+                value: `${level}:${option.value}`, label: `${option.label} (${option.count})`, group: GROUP_LABELS[level],
+            })))),
+        ...(mode === 'local' && onExplore ? [{ value: EXPLORE_OPTION_VALUE, label: 'Explorar otra zona en Buscar…', group: 'Otras zonas' }] : []),
+    ];
+    const handleChange = (next: string) => {
+        if (next === EXPLORE_OPTION_VALUE) { onExplore?.(); return; }
+        onChange(next);
     };
+    const ariaLabel = isNear ? 'Distancia o zona' : 'Zona';
+    const colon = value.indexOf(':');
+    const currentLabel = value === 'r:all'
+        ? 'Sin límite de distancia'
+        : isNear
+            ? distanceLabel(Number(value.slice(2)))
+            : geoAreaLabel(value.slice(0, colon) as GeoLevel, value.slice(colon + 1));
 
     if (variant === 'inline') {
-        // Se ve la frase («a menos de 200 km ▾»); el selector nativo va encima, invisible.
-        const colon = value.indexOf(':');
-        const label = value === 'r:all'
-            ? 'sin límite de distancia'
-            : isNear
-                ? distanceLabel(Number(value.slice(2))).toLowerCase()
-                : `en ${geoAreaLabel(value.slice(0, colon) as GeoLevel, value.slice(colon + 1))}`;
+        // Se ve la frase («a menos de 200 km ▾») y abre la hoja de zonas.
+        const label = value === 'r:all' ? 'sin límite de distancia' : isNear ? currentLabel.toLowerCase() : `en ${currentLabel}`;
         return (
-            <span className="relative inline-flex items-center gap-0.5 font-bold text-[var(--lt-accent)] cursor-pointer">
+            <Select value={value} onChange={handleChange} options={choices} title="Distancia o zona" ariaLabel={ariaLabel}
+                className="relative inline-flex items-center gap-0.5 font-bold text-[var(--lt-accent)] cursor-pointer">
                 <MapPin className="w-3 h-3 shrink-0" aria-hidden />
                 <span className="underline decoration-dotted underline-offset-2">{label}</span>
                 <ChevronDown className="w-3 h-3 shrink-0" aria-hidden />
-                <select
-                    value={value}
-                    onChange={handleChange}
-                    aria-label={isNear ? 'Distancia o zona' : 'Zona'}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer appearance-none text-base"
-                >
-                    {choices}
-                </select>
-            </span>
+            </Select>
         );
     }
 
     return (
-        <label className={`relative inline-flex items-center gap-1.5 pl-3 pr-7 py-1.5 rounded-full text-xs font-bold border min-w-0 max-w-full cursor-pointer transition-colors ${isFiltering
-            ? 'bg-[var(--lt-accent)] border-[var(--lt-accent-border)] text-[#fff] shadow-lg'
-            : 'bg-[var(--lt-bg)] border-[var(--lt-border-strong)] text-[var(--lt-text-muted)]'}`}
-        >
+        <Select value={value} onChange={handleChange} options={choices} title="Distancia o zona" ariaLabel={ariaLabel}
+            className={`relative inline-flex items-center gap-1.5 pl-3 pr-2.5 py-1.5 rounded-full text-xs font-bold border min-w-0 max-w-full cursor-pointer transition-colors ${isFiltering
+                ? 'bg-[var(--lt-accent)] border-[var(--lt-accent-border)] text-[#fff] shadow-lg'
+                : 'bg-[var(--lt-bg)] border-[var(--lt-border-strong)] text-[var(--lt-text-muted)]'}`}>
             <MapPin className="w-3 h-3 shrink-0" aria-hidden />
-            <span className="sr-only">Zona</span>
-            <select
-                value={value}
-                onChange={handleChange}
-                className="appearance-none bg-transparent border-none p-0 pr-1 text-xs font-bold focus:outline-none focus:ring-0 cursor-pointer w-full min-w-0 max-w-[11rem] truncate text-inherit"
-                style={{ color: 'inherit' }}
-                aria-label={isNear ? 'Distancia o zona' : 'Zona'}
-            >
-                {choices}
-            </select>
-            <ChevronDown className="w-3 h-3 absolute right-2.5 pointer-events-none" aria-hidden />
-        </label>
+            <span className="min-w-0 max-w-[11rem] truncate">{currentLabel}</span>
+            <ChevronDown className="w-3 h-3 shrink-0" aria-hidden />
+        </Select>
     );
 };

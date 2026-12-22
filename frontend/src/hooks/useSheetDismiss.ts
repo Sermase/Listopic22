@@ -204,7 +204,9 @@ export function useSwipeToClose(onClose: () => void) {
 
         const start = (e: TouchEvent) => {
             const target = e.target as HTMLElement | null;
-            armed = e.touches.length === 1 && !target?.closest(NO_SWIPE) && atTop(target);
+            // Una ventana abierta dentro de otra (sin portal) se queda su gesto: solo cierra la de arriba.
+            const nested = target?.closest('.lt-sheet');
+            armed = e.touches.length === 1 && !target?.closest(NO_SWIPE) && (!nested || nested === panel) && atTop(target);
             dragging = false;
             if (!armed) return;
             x0 = e.touches[0].clientX;

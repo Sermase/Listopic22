@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { createPortal } from 'react-dom';
+import { Select } from '../ui/Select';
 import { ChevronUp, Navigation, SlidersHorizontal, X } from 'lucide-react';
 import { useBackToClose } from '../../hooks/useSheetDismiss';
 import { haptic } from '../../utils/haptics';
@@ -243,17 +244,17 @@ const FullMapContent: React.FC<FullMapModalProps> = ({ isOpen, onClose, title, s
                 </div>
             </div>
             {tagOptions.length > 1 && (
-                <label className="block">
+                <div>
                     <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-[var(--lt-text-muted)]">Lista</span>
-                    <select
+                    <Select
                         value={tag}
-                        onChange={(e) => setTag(e.target.value)}
-                        className="w-full rounded-xl border border-[var(--lt-border)] bg-[var(--lt-card)] px-3 py-2 text-sm text-[var(--lt-text)]"
-                    >
-                        <option value="">Todas las listas</option>
-                        {tagOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-                    </select>
-                </label>
+                        onChange={setTag}
+                        title="Lista"
+                        ariaLabel="Lista"
+                        className="w-full"
+                        options={[{ value: '', label: 'Todas las listas' }, ...tagOptions.map((option) => ({ value: option, label: option }))]}
+                    />
+                </div>
             )}
             {location && (
                 <div>

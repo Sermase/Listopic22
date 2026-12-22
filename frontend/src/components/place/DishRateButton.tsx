@@ -40,7 +40,7 @@ export const DishRateButton: React.FC<DishRateButtonProps> = ({ placeId, itemNam
             aria-label={`Valorar ${itemName}`}
             title={`Valorar ${itemName}`}
             className={cn(
-                'grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--lt-accent-border)] bg-[var(--lt-accent-soft)] text-[var(--lt-accent)] transition-all hover:scale-105 hover:border-[var(--lt-accent)] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--lt-accent)]',
+                'lt-press grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--lt-text-muted)] transition-colors hover:bg-[var(--lt-accent-soft)] hover:text-[var(--lt-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--lt-accent)]',
                 className,
             )}
         >

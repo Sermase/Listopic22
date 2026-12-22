@@ -1,4 +1,5 @@
 import { defaultRatedSubject, type RatedSubject } from '../lib/listNoun';
+import { Select } from './ui/Select';
 import { RatedSubjectPicker } from './list/RatedSubjectPicker';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -226,6 +227,10 @@ export const CreateListForm: React.FC<CreateListFormProps> = ({ parentListId, pa
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!user) return;
+        if (!parentListId && !categoryId) {
+            showToast({ variant: 'error', message: 'Elige una categoría.' });
+            return;
+        }
         const contestStartsAt = parentListId && contestOn && contestStart ? dayToDate(contestStart, 'start') : null;
         const contestEndsAt = parentListId && contestOn && contestEnd ? dayToDate(contestEnd, 'end') : null;
         if (contestStartsAt && contestEndsAt && contestStartsAt > contestEndsAt) {
@@ -388,17 +393,15 @@ export const CreateListForm: React.FC<CreateListFormProps> = ({ parentListId, pa
                 {!parentListId && (
                 <div>
                     <label className="block text-sm font-medium text-gray-400 mb-2">Categoría</label>
-                    <select
+                    <Select
                         value={categoryId}
-                        onChange={(e) => setCategoryId(e.target.value)}
-                        className="w-full bg-[var(--lt-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--lt-accent-border)]"
-                        required={!parentListId} // Maybe optional for sublists? But let's keep it required for consistency
-                    >
-                        <option value="">Selecciona una categoría</option>
-                        {categories.map(cat => (
-                            <option key={cat.id} value={cat.id}>{cat.name}</option>
-                        ))}
-                    </select>
+                        onChange={setCategoryId}
+                        title="Categoría"
+                        ariaLabel="Categoría"
+                        placeholder="Selecciona una categoría"
+                        className="w-full px-4 py-3"
+                        options={categories.map(cat => ({ value: cat.id, label: cat.name ?? cat.id }))}
+                    />
                 </div>
                 )}
 

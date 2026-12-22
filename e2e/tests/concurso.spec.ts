@@ -1,5 +1,5 @@
 // Minilista en modo concurso: aspirantes «Sin valorar», «Valorar» relleno y ajustes.
-import { test, expect, login, sheetGone } from './support';
+import { test, expect, login, sheetGone, picker } from './support';
 
 const SHOTS = process.env.SHOTS_DIR;
 
@@ -102,9 +102,8 @@ test('destacar el concurso: el dueño lo pide desde la ventana del concurso', as
   await login(page, 'duena');
   await page.goto('/list/concurso');
   await page.getByRole('button', { name: 'Ajustes del concurso' }).click();
-  const zone = page.getByRole('combobox', { name: 'Zona donde destacar' });
-  await expect(zone.locator('option', { hasText: 'Valladolid provincia' })).toHaveCount(1, { timeout: 15_000 });
-  await zone.selectOption({ label: 'Valladolid provincia' });
+  await picker(page, 'Zona donde destacar').click();
+  await page.getByRole('option', { name: 'Valladolid provincia' }).click({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Pedir', exact: true }).click();
   await expect(page.getByText(/Pendiente de revisión · Valladolid provincia/)).toBeVisible();
   await page.waitForTimeout(500);
@@ -170,16 +169,17 @@ test.describe('concurso visto desde Madrid', () => {
     await login(page, 'ana');
     await page.goto('/list/concurso');
     // Por defecto, el concurso entero, estés donde estés.
-    const zone = page.getByLabel('Distancia o zona');
-    await expect(zone).toHaveValue('r:all');
+    const zone = picker(page, 'Distancia o zona');
+    await expect(zone).toHaveAttribute('data-value', 'r:all');
     await expect(page.locator('article', { hasText: 'Brava ahumada' })).toBeVisible();
     // Desde Madrid, lo más cercano está a ~160 km: ni 5 km ni 100 km; 200 km sí, y se ve todo.
-    await zone.selectOption('r:200');
-    await expect(zone.locator('option[value="r:5"]')).toHaveCount(0);
-    await expect(zone.locator('option[value="r:100"]')).toHaveCount(0);
-    await expect(zone).toHaveValue('r:200');
+    await zone.click();
+    await expect(page.locator('[role="option"][data-value="r:5"]')).toHaveCount(0);
+    await expect(page.locator('[role="option"][data-value="r:100"]')).toHaveCount(0);
+    await expect(page.getByRole('listbox').getByText(/lo más cerca está a 1\d\d km/)).toBeVisible();
+    await page.locator('[role="option"][data-value="r:200"]').click();
+    await expect(zone).toHaveAttribute('data-value', 'r:200');
     await expect(page.locator('article', { hasText: 'Brava ahumada' })).toBeVisible();
-    await expect(zone.locator('optgroup').first()).toHaveAttribute('label', /lo más cerca está a 1\d\d km/);
     expect(errors).toEqual([]);
   });
 });

@@ -5,7 +5,7 @@
 // Developer → «📥 Pendientes», lo aprueba en Patrocinios y Pro → 📥 Bandeja, simula
 // «🧹 Reparar cartas» (🛠️ Herramientas) y la reseña sale con el nombre nuevo (el
 // enlace antiguo redirige).
-import { test, expect, login, isolate, watchErrors } from './support';
+import { test, expect, login, isolate, watchErrors, choose } from './support';
 
 const PLACE = 'p_carta';
 const COMMENT = 'Cremosa por dentro y crujiente por fuera.';
@@ -182,7 +182,7 @@ test('carta: alta de platos, mover una reseña y renombrar con aprobación admin
 
   // La Lista agrupa la reseña en el plato con su nombre nuevo (ya no en «Croketa de jamon»).
   await page.goto('/list/croquetas');
-  await page.getByLabel('Distancia o zona').selectOption('r:all');
+  await choose(page, 'Distancia o zona', 'r:all');
   await expect(page.locator(`[data-element-key="${PLACE}_croqueta de la casa"]`)).toBeVisible();
   await expect(page.locator(`[data-element-key^="${PLACE}_"]`)).toHaveCount(1);
 

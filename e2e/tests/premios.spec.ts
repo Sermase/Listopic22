@@ -4,7 +4,7 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import { test, expect, login, sheetGone } from './support';
+import { test, expect, login, sheetGone, choose } from './support';
 
 const SHOTS = process.env.PREMIOS_SHOTS_DIR;
 const shot = async (page: Page, name: string) => {
@@ -156,7 +156,7 @@ test('tarjetas con fotos: la reseña con las suyas, sello y lista con top 5 y fo
 
   // Lista: sin foto de fondo hasta que se elige una de lo que sale en el ranking.
   await page.goto('/list/tarjetas');
-  await page.getByLabel('Distancia o zona').selectOption('r:all');
+  await choose(page, 'Distancia o zona', 'r:all');
   await expect(page.getByText('Burger de foto').first()).toBeVisible();
   await page.getByRole('button', { name: 'Más acciones' }).click();
   await page.getByRole('button', { name: 'Compartir', exact: true }).click();
@@ -204,7 +204,7 @@ test('tarjeta de lista: con portada empieza en «Portada» y se cambia a «Ranki
   try {
     await login(page, 'jefe');
     await page.goto('/list/tarjetas');
-    await page.getByLabel('Distancia o zona').selectOption('r:all');
+    await choose(page, 'Distancia o zona', 'r:all');
     await expect(page.getByText('Burger de foto').first()).toBeVisible();
     await page.getByRole('button', { name: 'Más acciones' }).click();
     await page.getByRole('button', { name: 'Compartir', exact: true }).click();

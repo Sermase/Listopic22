@@ -83,3 +83,14 @@ export async function login(page: Page, uid: string) {
   await page.locator('form button[type="submit"]').first().click();
   await expect(page).not.toHaveURL(/\/login/, { timeout: 15_000 });
 }
+
+/** Botón de un desplegable propio (ui/Select) por el principio de su nombre. */
+export const picker = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name}(:|$)`) }).first();
+
+/** Elige una opción de un desplegable propio (ui/Select) por su valor. */
+export async function choose(page: Page, name: string, value: string) {
+  await picker(page, name).click();
+  // getByRole deja fuera la copia que baja al cerrarse la hoja anterior (aria-hidden).
+  await page.getByRole('option').and(page.locator(`[data-value="${value}"]`)).click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+}
