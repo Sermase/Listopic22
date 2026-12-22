@@ -29,7 +29,7 @@ import { PlacePhotoPlaceholder } from '../components/PlacePhotoPlaceholder';
 import { FeaturedListCard } from '../components/home/FeaturedListCard';
 import { FeaturedContestCard, type FeaturedContestData } from '../components/home/FeaturedContestCard';
 import { contestDatesLabel, contestPhase, featureScopeLabel, isFeaturedContestFor, type ContestCandidate, type ContestListLike } from '../lib/contest';
-import { type RankingRow } from '../components/home/HomeRanking';
+import { HomeRanking, type RankingRow } from '../components/home/HomeRanking';
 import { HomeEssentials, HowItWorks, type HomeListTile } from '../components/home/HomeEssentials';
 import { formatDistance } from '../utils/formatDistance';
 import { HomeFeedCard } from '../components/home/HomeFeedCard';
@@ -1565,6 +1565,32 @@ export const HomePage: React.FC = () => {
                     {activeTab === 'explore' && (
                         <div className="mx-auto mt-2 w-full max-w-4xl">
                             <HowItWorks />
+                            {/* Distancia arriba del todo: manda en todo lo de debajo. Y el mapa, a un toque. */}
+                            <div className="lt-rise mt-4 flex items-center gap-2 rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] p-2 pl-3 backdrop-blur-xl">
+                                <span className="shrink-0 text-xs font-bold text-[var(--lt-text-muted)]">📍 Cerca de ti</span>
+                                <div className="min-w-0 flex-1">
+                                    <AreaSelect
+                                        value={areaFilter.kind === 'near' ? `r:${(location && range) || 'all'}` : encodeArea(areaFilter)}
+                                        range={range}
+                                        options={areaOptions}
+                                        onChange={handleAreaSelect}
+                                        onExplore={() => navigate(exploreSearchUrl({ zone: areaFilter.kind === 'near' ? null : { level: areaFilter.kind, value: areaFilter.value } }))}
+                                    />
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsMapOpen(true)}
+                                    aria-label="Ver mapa a pantalla completa"
+                                    className="lt-press flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--lt-accent-border)] bg-[var(--lt-accent-soft)] px-3 py-2 text-xs font-bold text-[var(--lt-text)]"
+                                >
+                                    <MapIcon className="h-4 w-4 text-[var(--lt-accent)]" /> Mapa
+                                </button>
+                            </div>
+                            {widenedRange !== undefined && chosenRange !== null && !showMore && (
+                                <p className="mt-2 px-1 text-xs font-medium text-[var(--lt-text-muted)]">
+                                    🔭 Poco a {formatRangeKm(chosenRange)}: te enseño hasta {widenedRange === null ? 'cualquier distancia' : formatRangeKm(widenedRange)}.
+                                </p>
+                            )}
                             <div className="mt-6">
                                 <HomeEssentials
                                     lists={essentialLists}
@@ -1574,35 +1600,23 @@ export const HomePage: React.FC = () => {
                                     listsLink={buildCarouselSearchLink('lists', 'most_reviewed')}
                                     placesLink={buildCarouselSearchLink('places', 'rating')}
                                     dishesLink={buildCarouselSearchLink('items', 'top_rated')}
-                                    areaControl={(
-                                        <AreaSelect
-                                            value={areaFilter.kind === 'near' ? `r:${(location && range) || 'all'}` : encodeArea(areaFilter)}
-                                            range={range}
-                                            options={areaOptions}
-                                            onChange={handleAreaSelect}
-                                            onExplore={() => navigate(exploreSearchUrl({ zone: areaFilter.kind === 'near' ? null : { level: areaFilter.kind, value: areaFilter.value } }))}
+                                    nearBlock={(
+                                        <HomeRanking
+                                            dishes={rankedDishes}
+                                            places={rankedPlaces}
+                                            dishesLink={buildCarouselSearchLink('items', 'top_rated')}
+                                            placesLink={buildCarouselSearchLink('places', 'rating')}
+                                            loading={loadingReviews}
                                         />
                                     )}
                                 />
                             </div>
-                            {widenedRange !== undefined && chosenRange !== null && !showMore && (
-                                <p className="mt-2 px-1 text-xs font-medium text-[var(--lt-text-muted)]">
-                                    🔭 Poco a {formatRangeKm(chosenRange)}: te enseño hasta {widenedRange === null ? 'cualquier distancia' : formatRangeKm(widenedRange)}.
-                                </p>
-                            )}
-                            <div className="mt-8 grid grid-cols-2 gap-2.5">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsMapOpen(true)}
-                                    className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] py-3 text-sm font-bold text-[var(--lt-text)]"
-                                >
-                                    <MapIcon className="h-4 w-4 text-[var(--lt-accent)]" /> Ver mapa
-                                </button>
+                            <div className="mt-8">
                                 <button
                                     type="button"
                                     onClick={() => setShowMore((v) => !v)}
                                     aria-expanded={showMore}
-                                    className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] py-3 text-sm font-bold text-[var(--lt-text)]"
+                                    className="lt-press flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] py-3 text-sm font-bold text-[var(--lt-text)]"
                                 >
                                     ✨ {showMore ? 'Menos ideas' : 'Más ideas'}
                                 </button>

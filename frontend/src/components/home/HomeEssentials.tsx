@@ -174,17 +174,20 @@ interface HomeEssentialsProps {
     dishesLink: string;
     /** Selector de zona/distancia junto a «Cerca de ti». */
     areaControl?: React.ReactNode;
+    /** Bloque de cerca (p. ej. «Cerca y bueno»): va antes de las listas y sustituye a las filas de sitios y platos. */
+    nearBlock?: React.ReactNode;
 }
 
 const LISTS_SHOWN = 6;
 
-export const HomeEssentials: React.FC<HomeEssentialsProps> = ({ lists, places, dishes, loading, listsLink, placesLink, dishesLink, areaControl }) => {
+export const HomeEssentials: React.FC<HomeEssentialsProps> = ({ lists, places, dishes, loading, listsLink, placesLink, dishesLink, areaControl, nearBlock }) => {
     const [allLists, setAllLists] = useState(false);
     // Lo mejor de aquí cerca es el «Menú del día» que canta la Pizarra en el menú.
     useEffect(() => { saveMenuSource(dishes); }, [dishes]);
     const shownLists = allLists ? lists : lists.slice(0, LISTS_SHOWN);
     return (
         <div className="space-y-8">
+            {nearBlock}
             <section aria-label="Listas">
                 <SectionHeader kind="list" title="¿Qué te apetece?" subtitle="Elige un plato y mira su ranking." to={listsLink} toLabel="Todas" />
                 {loading && lists.length === 0 ? (
@@ -205,6 +208,7 @@ export const HomeEssentials: React.FC<HomeEssentialsProps> = ({ lists, places, d
                 )}
             </section>
 
+            {!nearBlock && (<>
             <section aria-label="Sitios cerca de ti">
                 <SectionHeader kind="place" title="Sitios cerca de ti" subtitle="Bares y restaurantes con mejor nota." to={placesLink} />
                 {areaControl && <div className="-mt-1 mb-2.5 flex justify-start">{areaControl}</div>}
@@ -227,6 +231,7 @@ export const HomeEssentials: React.FC<HomeEssentialsProps> = ({ lists, places, d
                     )}
                 </section>
             )}
+            </>)}
         </div>
     );
 };
