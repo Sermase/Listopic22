@@ -26,6 +26,7 @@ import {
   ChevronDown,
   ChevronUp,
   BarChart3,
+  ChevronRight,
   Sparkles,
   Share2,
   X,
@@ -73,6 +74,9 @@ import { FollowersSection } from "../components/profile/FollowersSection";
 import ProfileStatsTab from "../components/profile/ProfileStatsTab";
 import { SignInToSee } from "../components/profile/SignInToSee";
 import { ProfileStatCard } from "../components/ProfileStatCard";
+import { LevelStrip } from "../components/profile/LevelStrip";
+import { levelTitleFor } from "../lib/levelTitles";
+import { ProfileLevelPanel } from "../components/profile/ProfileLevelPanel";
 import { ReviewGalleryGrid } from "../components/ReviewGalleryGrid";
 import {
   buildGamificationMetrics,
@@ -131,7 +135,7 @@ interface FavoriteReviewSummary {
 }
 
 type DetailsModalTab = "lists" | "following" | "followers" | "stats" | "level";
-const DETAILS_TAB_ORDER: DetailsModalTab[] = ["stats", "followers", "level", "following", "lists"];
+const DETAILS_TAB_ORDER: DetailsModalTab[] = ["stats", "level", "followers", "following", "lists"];
 
 const EMPTY_ADVANCED_STATS: AdvancedProfileStats = {
   totalReviews: 0,
@@ -1354,12 +1358,6 @@ export const ProfilePage: React.FC = () => {
         accent: "default" as const,
       },
       {
-        id: "level" as DetailsModalTab,
-        label: "Nivel",
-        value: levelInfo.level,
-        accent: "level" as const,
-      },
-      {
         id: "following" as DetailsModalTab,
         label: "Siguiendo",
         value: profile?.followingUsersCount || profile?.followingCount || 0,
@@ -1374,13 +1372,20 @@ export const ProfilePage: React.FC = () => {
     ],
     [
       displayedReviewsCount,
-      levelInfo.level,
       profile?.followersCount,
       profile?.followingCount,
       profile?.followingUsersCount,
       profileListsCount,
     ],
   );
+
+  const detailsTabs: { id: DetailsModalTab; label: string; emoji: string; count?: number }[] = [
+    { id: "stats", label: "Reseñas", emoji: "📝", count: displayedReviewsCount },
+    { id: "level", label: "Nivel", emoji: levelTitleFor(levelInfo.level).emoji, count: levelInfo.level },
+    { id: "followers", label: "Seguidores", emoji: "👥", count: profile?.followersCount || 0 },
+    { id: "following", label: "Siguiendo", emoji: "👣", count: profile?.followingUsersCount || profile?.followingCount || 0 },
+    { id: "lists", label: "Listas", emoji: "🏆", count: profileListsCount },
+  ];
 
   const sortedProfileReviews = useMemo(() => {
     const filteredReviews = selectProfileReviewResults(
@@ -1639,7 +1644,7 @@ export const ProfilePage: React.FC = () => {
           <Skeleton className="w-full h-full opacity-30" />
         </div>
         <div className="max-w-5xl mx-auto px-4 sm:px-6 relative -mt-[7.5rem] sm:-mt-32 z-10">
-          <div className="flex flex-row items-center md:items-start gap-3 md:gap-8 mb-3 md:mb-4">
+          <div className="lt-rise flex flex-row items-center md:items-start gap-3 md:gap-8 mb-3 md:mb-4">
             <div className="relative w-20 h-20 sm:w-32 sm:h-32 md:w-40 md:h-40 rounded-full bg-[var(--lt-bg)] p-1.5 md:p-2 shrink-0">
               <Skeleton className="w-full h-full rounded-full border-[3px] border-[var(--lt-bg)]" />
             </div>
@@ -1685,6 +1690,47 @@ export const ProfilePage: React.FC = () => {
   const usableProfilePhotoUrl = profile.photoUrl && profile.photoUrl !== failedProfilePhotoUrl ? profile.photoUrl : "";
   const profileAvatarSrc = usableProfilePhotoUrl || profileFallbackAvatar;
 
+  // Favorito o reseña fijada: misma tarjeta en móvil y escritorio.
+  const renderFavoriteCard = (sizeClass: string) => shownFavorite && (
+    <Link
+      to={favoriteGroupLink}
+      className={`lt-press lt-lift group flex items-center gap-3 p-2 pr-3 rounded-2xl border border-amber-400/30 bg-gradient-to-r from-amber-500/10 via-rose-500/10 to-indigo-500/10 hover:border-amber-300/60 ${sizeClass}`}
+      title="Abrir el plato"
+    >
+      <div className="relative w-12 h-12 shrink-0">
+        <div className="w-12 h-12 rounded-xl overflow-hidden border border-amber-300/50 shadow-lg bg-gray-800">
+          {shownFavorite.photoUrl ? (
+            <ProgressiveImage
+              src={shownFavorite.photoUrl}
+              alt={shownFavorite.itemName}
+              containerClassName="w-full h-full"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-gray-500">
+              <ListIcon className="w-4 h-4" />
+            </div>
+          )}
+        </div>
+        <div
+          className={`absolute -top-2 -right-2 z-20 w-7 h-7 rounded-full bg-gradient-to-r ${getScoreBubbleClass(shownFavorite.score)} text-white text-[10px] font-black flex items-center justify-center border-2 border-[var(--lt-bg)] shadow-lg`}
+        >
+          {shownFavorite.score.toFixed(1)}
+        </div>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[10px] uppercase tracking-widest text-amber-300 font-bold flex items-center gap-1">
+          {pinnedSummary ? <>📌 Reseña fijada</> : <><Sparkles className="w-3 h-3" /> {isOwnProfile ? "Tu favorito" : "Su favorito"}</>}
+        </div>
+        <div className="text-sm font-extrabold text-[var(--lt-text)] truncate">{shownFavorite.itemName}</div>
+        <div className="text-[11px] text-[var(--lt-text-muted)] truncate">
+          {[shownFavorite.placeName, shownFavorite.listName].filter(Boolean).join(" · ")}
+        </div>
+      </div>
+      <ChevronRight className="w-4 h-4 shrink-0 text-amber-200/70 transition-transform group-hover:translate-x-0.5" />
+    </Link>
+  );
+
   return (
     <div className="min-h-screen bg-[var(--lt-bg)] pb-20">
       {/* Header / Banner */}
@@ -1704,7 +1750,7 @@ export const ProfilePage: React.FC = () => {
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 relative -mt-[7.5rem] sm:-mt-32 z-10">
         {/* TOP SECTION: Avatar + Identity + Desktop Actions */}
-        <div className="flex flex-row items-center md:items-start gap-3 md:gap-8 mb-3 md:mb-4">
+        <div className="lt-rise flex flex-row items-center md:items-start gap-3 md:gap-8 mb-3 md:mb-4">
           {/* Avatar (Left) */}
           <div className="group relative shrink-0 cursor-pointer" onClick={() => setIsAvatarModalOpen(true)}>
             {(() => {
@@ -1901,104 +1947,14 @@ export const ProfilePage: React.FC = () => {
                   )}
                 </div>
 
-                {shownFavorite && (
-                  <Link
-                    to={favoriteGroupLink}
-                    className="group w-[220px] flex items-center gap-2 p-2 rounded-2xl border border-amber-400/30 bg-gradient-to-r from-amber-500/10 via-rose-500/10 to-indigo-500/10 hover:border-amber-300/60 hover:from-amber-400/20 hover:to-indigo-400/20 transition-all"
-                    title="Abrir favorito en pagina de grupo"
-                  >
-                    <div className="relative w-11 h-11 shrink-0">
-                      <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-amber-300/60 shadow-lg bg-gray-800">
-                        {shownFavorite.photoUrl ? (
-                          <ProgressiveImage
-                            src={shownFavorite.photoUrl}
-                            alt={shownFavorite.itemName}
-                            containerClassName="w-full h-full"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-gray-500">
-                            <ListIcon className="w-4 h-4" />
-                          </div>
-                        )}
-                      </div>
-                      <div
-                        className={`absolute -top-2 -right-2 z-20 w-6 h-6 rounded-full bg-gradient-to-r ${getScoreBubbleClass(shownFavorite.score)} text-white text-[9px] font-black flex items-center justify-center border border-[var(--lt-bg)] shadow-lg`}
-                      >
-                        {shownFavorite.score.toFixed(1)}
-                      </div>
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[9px] uppercase tracking-widest text-amber-300 font-bold flex items-center gap-1">
-                        {pinnedSummary ? <>📌 Fijada</> : <><Sparkles className="w-2.5 h-2.5" /> Favorito</>}
-                      </div>
-                      <div className="text-xs font-extrabold text-[var(--lt-text)] truncate">
-                        {shownFavorite.itemName}
-                      </div>
-                      {shownFavorite.placeName && (
-                        <div className="text-[11px] text-[var(--lt-accent)] truncate">
-                          {shownFavorite.placeName}
-                        </div>
-                      )}
-                      <div className="text-[10px] text-gray-300 truncate">
-                        {shownFavorite.listName}
-                      </div>
-                    </div>
-                  </Link>
-                )}
+                {shownFavorite && renderFavoriteCard("w-[240px]")}
               </div>
             </div>
           </div>
         </div>
 
         {shownFavorite && (
-          <div className="md:hidden mb-3 flex justify-end">
-            <Link
-              to={favoriteGroupLink}
-              className="group w-full sm:w-auto sm:max-w-md flex items-center gap-2 p-2 rounded-2xl border border-amber-400/30 bg-gradient-to-r from-amber-500/10 via-rose-500/10 to-indigo-500/10 hover:border-amber-300/60 hover:from-amber-400/20 hover:to-indigo-400/20 transition-all"
-              title="Abrir favorito en pagina de grupo"
-            >
-              <div className="relative w-11 h-11 shrink-0">
-                <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-amber-300/60 shadow-lg bg-gray-800">
-                  {shownFavorite.photoUrl ? (
-                    <ProgressiveImage
-                      src={shownFavorite.photoUrl}
-                      alt={shownFavorite.itemName}
-                      containerClassName="w-full h-full"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-gray-500">
-                      <ListIcon className="w-4 h-4" />
-                    </div>
-                  )}
-                </div>
-                <div
-                  className={`absolute -top-2 -right-2 z-20 w-6 h-6 rounded-full bg-gradient-to-r ${getScoreBubbleClass(shownFavorite.score)} text-white text-[9px] font-black flex items-center justify-center border border-[var(--lt-bg)] shadow-lg`}
-                >
-                  {shownFavorite.score.toFixed(1)}
-                </div>
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <div className="text-[9px] uppercase tracking-widest text-amber-300 font-bold flex items-center gap-1">
-                  {pinnedSummary ? <>📌 Fijada</> : <><Sparkles className="w-2.5 h-2.5" /> Favorito</>}
-                </div>
-                <div className="text-xs font-extrabold text-[var(--lt-text)] truncate">
-                  {shownFavorite.itemName}
-                </div>
-                {shownFavorite.placeName && (
-                  <div className="text-[11px] text-[var(--lt-accent)] truncate">
-                    {shownFavorite.placeName}
-                  </div>
-                )}
-                <div className="text-[10px] text-gray-300 truncate">
-                  {shownFavorite.listName}
-                </div>
-              </div>
-            </Link>
-          </div>
+          <div className="md:hidden mb-3">{renderFavoriteCard("w-full sm:w-auto sm:max-w-md")}</div>
         )}
 
         {/* BIO + MOBILE ACTIONS + STATS */}
@@ -2019,28 +1975,28 @@ export const ProfilePage: React.FC = () => {
                   profile.userType === "jefe") && (
                     <Link
                       to="/developer"
-                      className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--lt-card-strong)] border border-white/10 text-[var(--lt-accent)]"
+                      className="lt-press flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--lt-card-strong)] border border-white/10 text-[var(--lt-accent)]"
                     >
                       <Bug className="w-4 h-4" />
                     </Link>
                   )}
                 <button
                   onClick={() => setIsEditing(true)}
-                  className="flex h-10 flex-1 items-center justify-center rounded-lg bg-[var(--lt-card-strong)] border border-white/10 px-3 text-[13px] font-bold text-gray-300"
+                  className="lt-press flex h-10 flex-1 items-center justify-center rounded-lg bg-[var(--lt-card-strong)] border border-white/10 px-3 text-[13px] font-bold text-gray-300"
                 >
                   Editar perfil
                 </button>
                 <button
                   aria-label="Compartir perfil"
                   onClick={() => setIsShareModalOpen(true)}
-                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--lt-card-strong)] border border-white/10 text-gray-300"
+                  className="lt-press flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--lt-card-strong)] border border-white/10 text-gray-300"
                 >
                   <Share2 className="w-4 h-4" />
                 </button>
                 <Link
                   to="/preferencias"
                   aria-label="Preferencias"
-                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--lt-card-strong)] border border-white/10 text-gray-300"
+                  className="lt-press flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--lt-card-strong)] border border-white/10 text-gray-300"
                 >
                   <Settings className="w-4 h-4" />
                 </Link>
@@ -2050,7 +2006,7 @@ export const ProfilePage: React.FC = () => {
                 <button
                   onClick={handleFollowToggle}
                   disabled={followLoading}
-                  className={`flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-bold transition-all shadow-lg ${isFollowing
+                  className={`lt-press flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-bold transition-all shadow-lg ${isFollowing
                     ? "bg-[var(--lt-card-strong)] border border-white/20 text-white"
                     : "bg-[var(--lt-accent)] text-white"
                     }`}
@@ -2059,20 +2015,20 @@ export const ProfilePage: React.FC = () => {
                 </button>
                 <button
                   onClick={handleMessage}
-                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--lt-card-strong)] border border-white/10 text-white shadow-lg"
+                  className="lt-press flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--lt-card-strong)] border border-white/10 text-white shadow-lg"
                 >
                   <MessageCircle className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => setIsShareModalOpen(true)}
-                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--lt-card-strong)] border border-white/10 text-gray-300 shadow-lg"
+                  className="lt-press flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--lt-card-strong)] border border-white/10 text-gray-300 shadow-lg"
                 >
                   <Share2 className="w-4 h-4" />
                 </button>
                 <div className="relative">
                   <button
                     onClick={() => setIsMenuOpen(!isMenuOpen)}
-                    className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--lt-card-strong)] border border-white/10 text-gray-400"
+                    className="lt-press flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--lt-card-strong)] border border-white/10 text-gray-400"
                   >
                     <MoreVertical className="w-4 h-4" />
                   </button>
@@ -2095,17 +2051,19 @@ export const ProfilePage: React.FC = () => {
             )}
           </div>
 
-          <div className="grid grid-cols-5 gap-1.5 sm:gap-3">
+          <div className="lt-stagger grid grid-cols-4 gap-1.5 sm:gap-3">
             {profileStatCards.map((stat) => (
               <ProfileStatCard
                 key={stat.id}
                 label={stat.label}
                 value={stat.value}
                 accent={stat.accent}
-                levelProgressPercent={levelInfo.progressPercent}
                 onClick={() => openDetailsModal(stat.id)}
               />
             ))}
+          </div>
+          <div className="lt-rise -mt-2 md:-mt-5" style={{ "--i": 3 } as React.CSSProperties}>
+            <LevelStrip levelInfo={levelInfo} isOwnProfile={isOwnProfile} onClick={() => openDetailsModal("level")} />
           </div>
 
         </div>
@@ -2121,7 +2079,7 @@ export const ProfilePage: React.FC = () => {
               style={{ paddingTop: 'calc(env(safe-area-inset-top) + 1.5rem)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 1.5rem)' }}
             >
               <div
-                className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[var(--lt-card-strong)] shadow-2xl"
+                className="lt-card-in relative overflow-hidden rounded-[2rem] border border-white/10 bg-[var(--lt-card-strong)] shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Fondo de color del tema detrás de la foto */}
@@ -2161,7 +2119,13 @@ export const ProfilePage: React.FC = () => {
                     <p className="text-sm text-[var(--lt-text-muted)]">@{profile.username}</p>
                   )}
                   <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
-                    <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-amber-200">Nivel {levelInfo.level}</span>
+                    <button
+                      type="button"
+                      onClick={() => { setIsAvatarModalOpen(false); openDetailsModal("level"); }}
+                      className="lt-press rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-amber-200 hover:bg-amber-500/20"
+                    >
+                      {levelTitleFor(levelInfo.level).emoji} {levelTitleFor(levelInfo.level).name} · Nivel {levelInfo.level}
+                    </button>
                     {profile.createdAt && (
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[var(--lt-text-muted)]">
                         <Calendar className="h-3.5 w-3.5" />
@@ -2171,7 +2135,10 @@ export const ProfilePage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="relative mt-5 grid grid-cols-3 gap-2 px-5">
+                {profile.bio && (
+                  <p className="relative mx-5 mt-4 text-center text-sm leading-relaxed text-[var(--lt-text-muted)]">{profile.bio}</p>
+                )}
+                <div className="lt-stagger relative mt-5 grid grid-cols-3 gap-2 px-5">
                   {profileStatCards.filter((stat) => stat.id !== 'level' && stat.id !== 'following').map((stat) => (
                     <button
                       key={stat.id}
@@ -2180,7 +2147,7 @@ export const ProfilePage: React.FC = () => {
                         setIsAvatarModalOpen(false);
                         openDetailsModal(stat.id);
                       }}
-                      className="rounded-2xl border border-white/10 bg-white/5 py-3 transition-colors hover:bg-white/10"
+                      className="lt-press rounded-2xl border border-white/10 bg-white/5 py-3 hover:bg-white/10"
                     >
                       <span className="block text-xl font-black text-[var(--lt-text)]">{stat.value}</span>
                       <span className="block text-[11px] font-bold uppercase tracking-wide text-[var(--lt-text-muted)]">{stat.label}</span>
@@ -2390,54 +2357,48 @@ export const ProfilePage: React.FC = () => {
           >
             <div
               ref={detailsRef}
-              className="w-full h-full md:h-[88vh] md:max-h-[88vh] md:max-w-2xl rounded-none md:rounded-3xl border-0 md:border border-white/10 bg-[var(--lt-card-strong)] shadow-none md:shadow-2xl overflow-hidden flex flex-col"
+              className="lt-panel-up lt-dialog-in w-full h-full md:h-[88vh] md:max-h-[88vh] md:max-w-2xl rounded-none md:rounded-3xl border-0 md:border border-white/10 bg-[var(--lt-card-strong)] shadow-none md:shadow-2xl overflow-hidden flex flex-col"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="sticky top-0 z-50 px-4 md:px-5 py-3 md:py-4 border-b border-white/10 bg-[var(--lt-card-strong)] flex items-center justify-between shadow-lg" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
-                <h3 className="text-white font-bold text-lg">Detalle del perfil</h3>
-                <button
-                  onClick={() => setIsDetailsModalOpen(false)}
-                  className="p-2 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:text-white hover:bg-white/10 transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Modal Tabs */}
-              <div
-                className="sticky z-40 flex overflow-x-auto hide-scrollbar border-b border-white/10 bg-[var(--lt-card-strong)] shadow-lg"
-                style={{ top: 'calc(max(0.75rem, env(safe-area-inset-top)) + 3.25rem)' }}
-              >
-                <button
-                  onClick={() => setDetailsModalTab("stats")}
-                  className={`px-4 py-3 text-sm font-bold whitespace-nowrap transition-colors border-b-2 flex items-center gap-2 ${detailsModalTab === "stats" ? "border-[var(--lt-accent-border)] text-[var(--lt-accent)]" : "border-transparent text-gray-400 hover:text-white"}`}
-                >
-                  <BarChart3 className="w-4 h-4" /> Reseñas
-                </button>
-                <button
-                  onClick={() => setDetailsModalTab("followers")}
-                  className={`px-4 py-3 text-sm font-bold whitespace-nowrap transition-colors border-b-2 ${detailsModalTab === "followers" ? "border-[var(--lt-accent-border)] text-[var(--lt-accent)]" : "border-transparent text-gray-400 hover:text-white"}`}
-                >
-                  Seguidores
-                </button>
-                <button
-                  onClick={() => setDetailsModalTab("level")}
-                  className={`px-4 py-3 text-sm font-bold whitespace-nowrap transition-colors border-b-2 ${detailsModalTab === "level" ? "border-amber-500 text-amber-300" : "border-transparent text-gray-400 hover:text-white"}`}
-                >
-                  Nivel
-                </button>
-                <button
-                  onClick={() => setDetailsModalTab("following")}
-                  className={`px-4 py-3 text-sm font-bold whitespace-nowrap transition-colors border-b-2 ${detailsModalTab === "following" ? "border-[var(--lt-accent-border)] text-[var(--lt-accent)]" : "border-transparent text-gray-400 hover:text-white"}`}
-                >
-                  Siguiendo
-                </button>
-                <button
-                  onClick={() => setDetailsModalTab("lists")}
-                  className={`px-4 py-3 text-sm font-bold whitespace-nowrap transition-colors border-b-2 ${detailsModalTab === "lists" ? "border-[var(--lt-accent-border)] text-[var(--lt-accent)]" : "border-transparent text-gray-400 hover:text-white"}`}
-                >
-                  Listas
-                </button>
+              <div className="sticky top-0 z-50 border-b border-white/10 bg-[var(--lt-card-strong)] shadow-lg" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
+                <div className="flex items-center gap-3 px-4 pb-2 md:px-5">
+                  <img src={profileAvatarSrc} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-[var(--lt-accent-border)]" onError={(e) => { e.currentTarget.src = profileFallbackAvatar; }} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-base font-black leading-tight text-[var(--lt-text)]">{profileShareTitle}</h3>
+                    <p className="truncate text-xs text-[var(--lt-text-muted)]">{levelTitleFor(levelInfo.level).emoji} {levelTitleFor(levelInfo.level).name} · Nivel {levelInfo.level}</p>
+                  </div>
+                  <button
+                    aria-label="Cerrar"
+                    onClick={() => setIsDetailsModalOpen(false)}
+                    className="lt-press rounded-full border border-white/10 bg-white/5 p-2 text-gray-300 hover:bg-white/10 hover:text-white"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+                {/* Pestañas: pastillas con su número; la elegida, en color. */}
+                <div role="tablist" aria-label="Detalle del perfil" className="flex gap-1.5 overflow-x-auto hide-scrollbar px-4 pb-3 md:px-5">
+                  {detailsTabs.map((tab) => {
+                    const active = detailsModalTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => { haptic('light'); setDetailsModalTab(tab.id); }}
+                        className={`lt-press inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-bold ${active
+                          ? (tab.id === "level" ? "border-amber-400/50 bg-amber-500/20 text-amber-100" : "border-[var(--lt-accent-border)] bg-[var(--lt-accent)] text-white shadow-[var(--lt-accent-shadow)]")
+                          : "border-white/10 bg-white/5 text-gray-400 hover:text-white"}`}
+                      >
+                        <span aria-hidden="true">{tab.emoji}</span>
+                        {tab.label}
+                        {tab.count !== undefined && (
+                          <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${active ? "bg-black/20" : "bg-white/10"}`}>{tab.count}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Modal Content */}
@@ -2446,6 +2407,7 @@ export const ProfilePage: React.FC = () => {
                 onTouchStart={onDetailsTouchStart}
                 onTouchEnd={onDetailsTouchEnd}
               >
+                <div key={detailsModalTab} className="lt-rise flex flex-1 flex-col">
                 {detailsModalTab === "stats" && (
                   <>
                     {appConfig.showTastePassport && isOwnProfile && (
@@ -2486,119 +2448,13 @@ export const ProfilePage: React.FC = () => {
                 )}
 
                 {detailsModalTab === "level" && (
-                  <div className="space-y-4">
-                    <div className="overflow-hidden rounded-[2rem] border border-amber-400/20 bg-gradient-to-br from-[#24160b] via-[#3a210f] to-[#5f310d] p-5 md:p-6">
-                      <div className="flex flex-col gap-5">
-                        <div className="flex items-center gap-4">
-                          {/* Dynamic gold-fill level box */}
-                          <div
-                            className="relative flex h-20 w-20 items-center justify-center rounded-[1.75rem] border overflow-hidden shrink-0 transition-all duration-1000"
-                            style={{
-                              borderColor: `hsla(${38 + (levelInfo.progressPercent / 100) * 8}, ${70 + (levelInfo.progressPercent / 100) * 30}%, ${58 - (levelInfo.progressPercent / 100) * 12}%, ${Math.max(0.15, levelInfo.progressPercent / 100 * 0.5)})`,
-                              boxShadow: `0 16px 36px hsla(${38 + (levelInfo.progressPercent / 100) * 8}, ${70 + (levelInfo.progressPercent / 100) * 30}%, ${58 - (levelInfo.progressPercent / 100) * 12}%, ${Math.max(0.1, levelInfo.progressPercent / 100 * 0.25)}), inset 0 0 20px hsla(38, 80%, 50%, ${levelInfo.progressPercent / 100 * 0.08})`,
-                            }}
-                          >
-                            {/* Gold fill from bottom */}
-                            <div
-                              className="absolute bottom-0 left-0 right-0 transition-all duration-1000 ease-out"
-                              style={{
-                                height: `${levelInfo.progressPercent}%`,
-                                background: `linear-gradient(0deg, hsl(${38 + (levelInfo.progressPercent / 100) * 8}, ${70 + (levelInfo.progressPercent / 100) * 30}%, ${58 - (levelInfo.progressPercent / 100) * 12}%) 0%, hsla(${38 + (levelInfo.progressPercent / 100) * 8}, ${70 + (levelInfo.progressPercent / 100) * 30}%, ${73 - (levelInfo.progressPercent / 100) * 12}%, 0.6) 100%)`,
-                                boxShadow: `0 -4px 20px hsla(38, 80%, 50%, ${levelInfo.progressPercent / 100 * 0.4})`,
-                              }}
-                            />
-                            {/* Level number overlay */}
-                            <span
-                              className="relative z-10 text-3xl font-black drop-shadow-md transition-colors duration-1000"
-                              style={{
-                                color: levelInfo.progressPercent > 50
-                                  ? 'hsl(38, 20%, 10%)'
-                                  : 'hsl(38, 60%, 83%)',
-                              }}
-                            >
-                              {levelInfo.level}
-                            </span>
-                          </div>
-                          <div>
-                            <div className="text-[11px] font-black uppercase tracking-[0.3em] text-amber-100/75">
-                              Nivel actual
-                            </div>
-                            <div className="mt-2 text-3xl font-black text-white">
-                              Nivel {levelInfo.level}
-                            </div>
-                            <div className="mt-1 text-sm text-amber-100/80">
-                              {levelInfo.xp} XP totales
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mt-5">
-                        <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.22em] text-amber-100/75">
-                          <span>Progreso hasta el siguiente nivel</span>
-                          <span>
-                            {levelInfo.xp} / {levelInfo.nextLevelXp} XP
-                          </span>
-                        </div>
-                        <div className="h-3 overflow-hidden rounded-full bg-black/30">
-                          <div
-                            className="h-full rounded-full transition-all duration-1000 ease-out"
-                            style={{
-                              width: `${levelInfo.progressPercent}%`,
-                              background: `linear-gradient(90deg, hsl(${38 + (levelInfo.progressPercent / 100) * 8}, ${50 + (levelInfo.progressPercent / 100) * 20}%, ${68 - (levelInfo.progressPercent / 100) * 8}%) 0%, hsl(${38 + (levelInfo.progressPercent / 100) * 8}, ${70 + (levelInfo.progressPercent / 100) * 30}%, ${58 - (levelInfo.progressPercent / 100) * 12}%) 100%)`,
-                              boxShadow: `0 0 12px hsla(38, 80%, 50%, ${Math.max(0.2, levelInfo.progressPercent / 100 * 0.5)})`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                      <div className="rounded-2xl border border-white/10 bg-[var(--lt-card-strong)]/70 p-4">
-                        <div className="text-[11px] uppercase tracking-wide text-gray-400">
-                          Reseñas que cuentan
-                        </div>
-                        <div className="mt-2 text-3xl font-black text-white">
-                          {gamificationMetrics.reviewsCount}
-                        </div>
-                      </div>
-                      <div className="rounded-2xl border border-white/10 bg-[var(--lt-card-strong)]/70 p-4">
-                        <div className="text-[11px] uppercase tracking-wide text-gray-400">
-                          Reseñas con foto
-                        </div>
-                        <div className="mt-2 text-3xl font-black text-white">
-                          {gamificationMetrics.photosCount}
-                        </div>
-                      </div>
-                      <div className="rounded-2xl border border-white/10 bg-[var(--lt-card-strong)]/70 p-4">
-                        <div className="text-[11px] uppercase tracking-wide text-gray-400">
-                          Sitios valorados
-                        </div>
-                        <div className="mt-2 text-3xl font-black text-white">
-                          {gamificationMetrics.placeCount}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="rounded-2xl border border-white/10 bg-[var(--lt-card-strong)]/70 p-4 md:p-5">
-                      <div className="mb-4 flex items-center justify-between gap-3">
-                        <h4 className="text-lg font-black text-white">
-                          Medallas y requisitos
-                        </h4>
-                        <div className="rounded-full border border-amber-400/20 bg-amber-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-100">
-                          {earnedBadgeIds.length} ganadas
-                        </div>
-                      </div>
-
-                      <BadgeDisplay
-                        earnedBadgeIds={earnedBadgeIds}
-                  earnedDates={profile?.badgeDates}
-                        metrics={gamificationMetrics}
-                        showLocked
-                        variant="detailed"
-                      />
-                    </div>
-                  </div>
+                  <ProfileLevelPanel
+                    levelInfo={levelInfo}
+                    metrics={gamificationMetrics}
+                    earnedBadgeIds={earnedBadgeIds}
+                    badgeDates={profile?.badgeDates}
+                    isOwnProfile={isOwnProfile}
+                  />
                 )}
 
                 {detailsModalTab === "lists" && (
@@ -2715,6 +2571,7 @@ export const ProfilePage: React.FC = () => {
                     }}
                   />
                 )}
+                </div>
               </div>
             </div>
           </div>,
