@@ -1,3 +1,4 @@
+import { cleanUserText } from '../lib/safeText';
 import {
     collection,
     addDoc,
@@ -189,7 +190,7 @@ export const ChatService = {
         extra?: Pick<Message, 'replyTo' | 'invite' | 'poll' | 'datePoll' | 'event' | 'pachote'>
     ) => {
         const messagesRef = collection(db, 'chats', chatId, 'messages');
-        const safeText = typeof text === 'string' ? text : '';
+        const safeText = type === 'text' ? cleanUserText(text, { multiline: true, maxLength: 4000 }) : (typeof text === 'string' ? text : '');
         const payload: Record<string, unknown> = {
             text: safeText,
             senderId,

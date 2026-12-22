@@ -6,6 +6,7 @@
  *   <PlaceOfferCard offer={draft} preview />   // en el editor: el enlace no se sigue
  */
 import React from 'react';
+import { safeHref } from '../../../lib/safeText';
 import { Clock, ExternalLink } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 import { formatPublicDateRange } from './sponsoredMeta';
@@ -45,9 +46,9 @@ export const PlaceOfferCard: React.FC<PlaceOfferCardProps> = ({ offer, preview =
             {offer.conditions && (
                 <p className="mt-1 break-words text-[11px] text-[var(--lt-text-muted)]">{offer.conditions}</p>
             )}
-            {offer.ctaUrl && (
+            {safeHref(preview ? previewHref(offer.ctaUrl ?? '') : offer.ctaUrl) && (
                 <a
-                    href={preview ? previewHref(offer.ctaUrl) : offer.ctaUrl}
+                    href={safeHref(preview ? previewHref(offer.ctaUrl ?? '') : offer.ctaUrl)}
                     target="_blank"
                     rel="noopener noreferrer sponsored"
                     tabIndex={preview ? -1 : undefined}

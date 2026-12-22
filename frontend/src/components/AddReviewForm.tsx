@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { cleanUserText } from '../lib/safeText';
 import { HelpTip } from './HelpTip';
 import { createPortal } from 'react-dom';
 import { moveVisitedPlace } from '../lib/visitArchives';
@@ -690,7 +691,8 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
             return;
         }
 
-        if (!itemName.trim()) {
+        const cleanItemName = cleanUserText(itemName, { maxLength: 150 });
+        if (!cleanItemName) {
             setError("El nombre del item es obligatorio");
             return;
         }
@@ -725,7 +727,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
         if (selectedPlaceId && reviewListId) {
             const fresh = await fetchOwnReviewsAtPlace(reviewListId, selectedPlaceId, user.uid).catch(() => []);
             const duplicate = findSameElementReview(
-                { userId: user.uid, listId: reviewListId, sublistId: reviewSublistId, visibility: reviewVisibility, placeId: selectedPlaceId, itemName, contestEntry },
+                { userId: user.uid, listId: reviewListId, sublistId: reviewSublistId, visibility: reviewVisibility, placeId: selectedPlaceId, itemName: cleanItemName, contestEntry },
                 fresh,
                 editReviewId,
             );
@@ -888,9 +890,9 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                 authorUserType: userProfile?.userType ?? [],
 
                 // Item details
-                itemName: itemName.trim(),
-                itemNameLower: itemName.trim().toLowerCase(),
-                comment: comment.trim(),
+                itemName: cleanItemName,
+                itemNameLower: cleanItemName.toLowerCase(),
+                comment: cleanUserText(comment, { multiline: true, maxLength: 2000 }),
                 overallRating,
                 scores: criteriaScores,
 

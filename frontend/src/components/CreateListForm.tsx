@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { cleanUserText } from '../lib/safeText';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { collection, addDoc, serverTimestamp, getDocs, Timestamp, doc, getDoc } from 'firebase/firestore';
@@ -251,8 +252,8 @@ export const CreateListForm: React.FC<CreateListFormProps> = ({ parentListId, pa
             // Legacy Structure Match
             const authorUsername = await getDoc(doc(db, 'users', user.uid)).then((s) => { const u = s.data()?.username; return typeof u === 'string' && u.trim() ? u.trim() : null; }).catch(() => null);
             const newListData = {
-                name,
-                description,
+                name: cleanUserText(name, { maxLength: 120 }),
+                description: cleanUserText(description, { multiline: true, maxLength: 2000 }),
                 categoryId: categoryId || (parentListId ? parentCategoryId || '' : ''), // "comida_hmm" etc
                 userId: user.uid,
                 isPublic,

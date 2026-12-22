@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { cleanUserText } from '../lib/safeText';
 import { useAuth } from '../context/AuthContext';
 import { useUserProfile } from '../hooks/useUserProfile';
 import {
@@ -319,8 +320,8 @@ export const EditListForm: React.FC<EditListFormProps> = ({ listId, onSuccess, o
                 ...(scoringLockedIds.length > 0 ? existingWeights ?? {} : {}),
             });
             await writeWithOptionalFields((includeWeights) => updateDoc(docRef, {
-                name,
-                description,
+                name: cleanUserText(name, { maxLength: 120 }),
+                description: cleanUserText(description, { multiline: true, maxLength: 2000 }),
                 isPublic,
                 publicAccess: isPublic ? publicAccess : 'reader',
                 visibility: newVisibility,

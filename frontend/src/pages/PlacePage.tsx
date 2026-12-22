@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { safeHref } from '../lib/safeText';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import {
     MapPin, MessageSquare, List as ListIcon, Share2,
@@ -730,9 +731,9 @@ export const PlacePage: React.FC = () => {
     };
 
     const reservations = place.resolvedBusinessInfo?.reservations;
-    const reservationEnabled = reservations?.enabled === true && Boolean(reservations.embedUrl || reservations.externalUrl);
-    const reservationEmbedUrl = reservations?.embedUrl;
-    const reservationFallbackUrl = reservations?.externalUrl || place.website || reservations?.embedUrl;
+    const reservationEnabled = reservations?.enabled === true && Boolean(safeHref(reservations.embedUrl) || safeHref(reservations.externalUrl));
+    const reservationEmbedUrl = safeHref(reservations?.embedUrl);
+    const reservationFallbackUrl = safeHref(reservations?.externalUrl) || safeHref(place.website) || safeHref(reservations?.embedUrl);
     const reservationButtonText = reservations?.buttonText || 'Reservar mesa';
     const openReservationFallback = () => {
         if (!reservationFallbackUrl) return;
@@ -746,7 +747,7 @@ export const PlacePage: React.FC = () => {
         openReservationFallback();
     };
     const deliveries = place.resolvedBusinessInfo?.deliveries;
-    const deliveryLinks = deliveries?.enabled === true ? (deliveries.links || []).filter((link) => Boolean(link.url)) : [];
+    const deliveryLinks = deliveries?.enabled === true ? (deliveries.links || []).filter((link) => Boolean(safeHref(link.url))).map((link) => ({ ...link, url: safeHref(link.url) as string })) : [];
     const hasDeliveryInfo = deliveryLinks.length > 0 || Boolean(deliveries?.notes);
     const commercialInfo = place.resolvedBusinessInfo?.commercial;
     const visibleCommercialServices = (commercialInfo?.services || []).filter((service) => !nonCommercialServiceLabels.has(service));
@@ -1149,8 +1150,8 @@ export const PlacePage: React.FC = () => {
                                         <span className="max-w-full truncate">Llamar</span>
                                     </a>
                                 )}
-                                {place.website && (
-                                    <a href={place.website} target="_blank" rel="noopener noreferrer" className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 px-1 py-2 text-xs font-bold text-[var(--lt-text)] hover:bg-white/10">
+                                {safeHref(place.website) && (
+                                    <a href={safeHref(place.website)} target="_blank" rel="noopener noreferrer" className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 px-1 py-2 text-xs font-bold text-[var(--lt-text)] hover:bg-white/10">
                                         <Globe className="h-5 w-5 text-[var(--lt-accent)]" aria-hidden />
                                         <span className="max-w-full truncate">Web</span>
                                     </a>

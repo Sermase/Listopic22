@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { cleanUserText } from '../lib/safeText';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -252,8 +253,8 @@ export const CreateSublistPage: React.FC = () => {
             const finalListTags = [...fixedTags, ...customTags];
 
             const newListData = {
-                name,
-                description,
+                name: cleanUserText(name, { maxLength: 120 }),
+                description: cleanUserText(description, { multiline: true, maxLength: 2000 }),
                 categoryId: parentList.categoryId,
                 parentListId: parentList.id, // THE KEY LINK
                 isSublist: true,
