@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { listRatedSubject } from '../lib/listNoun';
 import { useQuery } from '@tanstack/react-query';
 import { doc, getDoc, query, where, getDocs, Timestamp, collection } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -59,6 +60,8 @@ export interface ReviewEntity {
     itemUnavailable?: boolean;
     /** Su lista valora el sitio entero (Playas…): no es un plato del sitio. */
     ratesWholePlace?: boolean;
+    /** Nota de la reseña con las reglas de su lista (solo en listas de sitio entero). */
+    listScore?: number | null;
     accessibilityOptions?: Record<string, unknown> | string[];
     accessibility?: Record<string, unknown> | string[];
     placeAccessibilityOptions?: Record<string, unknown> | string[];
@@ -110,7 +113,13 @@ export async function fetchListDetails(listId: string): Promise<{ list: ListEnti
         try {
             const parentSnap = await getDoc(doc(db, 'lists', listData.parentListId));
             if (parentSnap.exists()) {
-                finalList = { ...finalList, parentListName: parentSnap.data().name };
+                const parentData = parentSnap.data();
+                finalList = {
+                    ...finalList,
+                    parentListName: parentData.name,
+                    // Una Minilista valora lo mismo que su madre (Playas → el sitio entero).
+                    ...((finalList as { ratedSubject?: unknown }).ratedSubject ? {} : { ratedSubject: listRatedSubject(parentData) }),
+                };
             }
         } catch { /* no-op */ }
     }

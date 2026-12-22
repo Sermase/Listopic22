@@ -1,3 +1,4 @@
+import { listRatedSubject } from '../lib/listNoun';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -292,7 +293,7 @@ export const CreateSublistPage: React.FC = () => {
             };
             const docRef = await writeWithOptionalFields((includeWeights) => addDoc(
                 collection(db, 'lists'),
-                includeWeights ? { ...newListData, scoringWeights } : newListData,
+                includeWeights ? { ...newListData, scoringWeights, ratedSubject: listRatedSubject(parentList) } : newListData,
             ));
 
             if (imageFile) {

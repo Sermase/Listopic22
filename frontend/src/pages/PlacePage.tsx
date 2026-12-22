@@ -518,9 +518,10 @@ export const PlacePage: React.FC = () => {
     const wholePlaceVerdicts = useMemo(() => {
         const byList = new Map<string, { listId: string; listName: string; total: number; count: number }>();
         (place?.reviews || []).forEach((r) => {
-            if (!r.ratesWholePlace || !r.listId || typeof r.overallRating !== 'number') return;
+            const score = typeof r.listScore === 'number' ? r.listScore : r.overallRating;
+            if (!r.ratesWholePlace || !r.listId || typeof score !== 'number' || !Number.isFinite(score)) return;
             const entry = byList.get(r.listId) ?? { listId: r.listId, listName: r.listName || 'Lista', total: 0, count: 0 };
-            entry.total += r.overallRating;
+            entry.total += score;
             entry.count += 1;
             byList.set(r.listId, entry);
         });

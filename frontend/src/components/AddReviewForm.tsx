@@ -1,4 +1,4 @@
-import { listRatesWholePlace } from '../lib/listNoun';
+import { listRatedSubject, listRatesWholePlace } from '../lib/listNoun';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { HelpTip } from './HelpTip';
 import { createPortal } from 'react-dom';
@@ -333,6 +333,10 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
     // (así la regla de una reseña por persona y elemento sigue valiendo).
     const wholePlace = Boolean(listData) && listRatesWholePlace(listData as { ratedSubject?: unknown; categoryId?: unknown });
     const wholePlaceName = wholePlace ? (selectedPlace?.name || '').trim() : '';
+    // En esas listas el sitio es el elemento: una reseña propia del sitio ocupa el hueco
+    // aunque se guardara con otro nombre («Playa», vacío…).
+    const asWholePlace = <T extends { itemName?: string }>(reviews: T[], name: string): T[] =>
+        wholePlace && name.trim() ? reviews.map((review) => ({ ...review, itemName: name })) : reviews;
     const autoItemNameRef = useRef('');
     useEffect(() => {
         if (wholePlaceName) {
@@ -358,7 +362,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
     });
     const sameElementReview = findSameElementReview(
         { userId: user?.uid, listId: reviewListId, sublistId: reviewSublistId, visibility: reviewVisibility, placeId: selectedPlaceId, itemName, contestEntry },
-        ownReviewsHere,
+        asWholePlace(ownReviewsHere, itemName),
         editReviewId,
     );
     const ELEMENT_CHIPS_LIMIT = 6;
@@ -600,7 +604,13 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                 const docRef = doc(db, 'lists', targetListId);
                 const snap = await getDoc(docRef);
                 if (snap.exists()) {
-                    const data = snap.data() as ListMetadata;
+                    let data = snap.data() as ListMetadata;
+                    // Una Minilista valora lo mismo que su madre si no dice otra cosa.
+                    const raw = data as ListMetadata & { ratedSubject?: unknown };
+                    if (data.parentListId && !raw.ratedSubject) {
+                        const parentSnap = await getDoc(doc(db, 'lists', data.parentListId)).catch(() => null);
+                        if (parentSnap?.exists()) data = { ...data, ratedSubject: listRatedSubject(parentSnap.data()) } as ListMetadata;
+                    }
                     setListData(data);
 
                     const criteriaDefinition = data.criteriaDefinition;
@@ -754,7 +764,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
             const fresh = await fetchOwnReviewsAtPlace(reviewListId, selectedPlaceId, user.uid).catch(() => []);
             const duplicate = findSameElementReview(
                 { userId: user.uid, listId: reviewListId, sublistId: reviewSublistId, visibility: reviewVisibility, placeId: selectedPlaceId, itemName, contestEntry },
-                fresh,
+                asWholePlace(fresh, itemName),
                 editReviewId,
             );
             if (duplicate) {

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { reviewScoreForList } from '../lib/scoring';
 import { listRatesWholePlace } from '../lib/listNoun';
 import type { AptFor } from '../lib/aptFor';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -499,6 +500,8 @@ async function fetchPlaceDetails(placeId: string): Promise<PlaceDetails> {
             placeClosedStatus: placeData?.closedStatus || null,
             itemUnavailable: isItemUnavailable(placeData, r.itemName),
             ratesWholePlace: listData ? listRatesWholePlace(listData) : false,
+            // Misma nota que en su ranking (criterios y pesos de la lista madre).
+            listScore: listData && listRatesWholePlace(listData) ? reviewScoreForList(r, listData).score : undefined,
         };
     });
 
