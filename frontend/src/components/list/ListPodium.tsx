@@ -41,7 +41,7 @@ const RANK_STYLE: Record<number, React.CSSProperties> = {
 export const ListPodium: React.FC<ListPodiumProps> = ({ items, groupingMode, listId, placeFirst = false }) => {
     if (!items.length) return null;
     return (
-        <ol aria-label="Podio" className={cn('mb-3 grid gap-2 sm:gap-3', items.length === 1 ? 'grid-cols-1' : items.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3')}>
+        <ol aria-label="Podio" className={cn('lt-stagger mb-3 grid gap-2 sm:gap-3', items.length === 1 ? 'grid-cols-1' : items.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3')}>
             {items.map((item, idx) => {
                 const rank = idx + 1;
                 const swap = Boolean(placeFirst && groupingMode === 'dish' && item.placeName && item.placeName !== item.name);

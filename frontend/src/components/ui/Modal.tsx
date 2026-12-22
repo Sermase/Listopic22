@@ -77,7 +77,7 @@ export const Modal: React.FC<ModalProps> = ({
       <section
         ref={swipe ? swipeRef : undefined}
         className={cn(
-          'relative flex w-full flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[var(--lt-card-strong)] shadow-2xl sm:rounded-2xl',
+          'lt-dialog-in relative flex w-full flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[var(--lt-card-strong)] shadow-2xl sm:rounded-2xl',
           sizeClasses[size],
           className,
         )}

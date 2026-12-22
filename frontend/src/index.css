@@ -152,12 +152,13 @@
        Uses margin-top instead of transform to avoid creating a stacking context
        (transform would trap modal z-indices below the Navbar). */
     .animate-page-fade {
-        animation: page-enter 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        animation: page-enter 0.45s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     @keyframes page-enter {
         from {
-            margin-top: 20px;
+            margin-top: 14px;
+            opacity: 0;
         }
 
         to {
@@ -2121,3 +2122,117 @@ html.lt-no-pull-refresh, html.lt-no-pull-refresh body { overscroll-behavior-y: n
 @media (prefers-reduced-motion: reduce) {
     .lt-ring { animation: none; }
 }
+
+/* ===== Listopic con vida (motion): muelles, entradas y capas con color =====
+   Curvas comunes; todo lo de aquí se apaga con prefers-reduced-motion (al final). */
+:root {
+    --lt-spring: cubic-bezier(.2, 1.4, .4, 1);
+    --lt-spring-soft: cubic-bezier(.2, 1.15, .4, 1);
+    --lt-ease-out: cubic-bezier(.16, 1, .3, 1);
+}
+
+/* Entrada con subida y fundido. */
+.lt-rise { animation: lt-rise .5s var(--lt-ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes lt-rise { from { opacity: 0; transform: translateY(14px); } }
+
+/* Hijos que entran uno tras otro (hasta 12; el resto, sin esperar). */
+.lt-stagger > * { animation: lt-rise .5s var(--lt-ease-out) both; }
+.lt-stagger > *:nth-child(2) { animation-delay: 50ms; }
+.lt-stagger > *:nth-child(3) { animation-delay: 100ms; }
+.lt-stagger > *:nth-child(4) { animation-delay: 150ms; }
+.lt-stagger > *:nth-child(5) { animation-delay: 200ms; }
+.lt-stagger > *:nth-child(6) { animation-delay: 250ms; }
+.lt-stagger > *:nth-child(7) { animation-delay: 300ms; }
+.lt-stagger > *:nth-child(8) { animation-delay: 340ms; }
+.lt-stagger > *:nth-child(9) { animation-delay: 380ms; }
+.lt-stagger > *:nth-child(10) { animation-delay: 410ms; }
+.lt-stagger > *:nth-child(11) { animation-delay: 440ms; }
+.lt-stagger > *:nth-child(n+12) { animation-delay: 460ms; }
+
+/* Pulsar: se hunde y vuelve con muelle. */
+.lt-press { transition: transform .22s var(--lt-spring), box-shadow .3s, background-color .3s, border-color .3s; }
+.lt-press:active:not(:disabled) { transform: scale(.95); }
+@media (hover: hover) {
+    .lt-lift { transition: transform .3s var(--lt-spring), box-shadow .3s; }
+    .lt-lift:hover { transform: translateY(-3px); }
+}
+
+/* Aparece de golpe (chips elegidas, checks). */
+.lt-pop { animation: lt-pop .45s var(--lt-spring) both; }
+@keyframes lt-pop { from { transform: scale(.4); opacity: 0; } }
+.lt-bounce { animation: lt-bounce .55s var(--lt-spring); }
+@keyframes lt-bounce { 35% { transform: scale(1.16); } }
+
+/* Onda al elegir algo. */
+.lt-ripple { position: relative; }
+.lt-ripple::after {
+    content: ''; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none;
+    border: 2px solid var(--lt-ripple, var(--lt-accent)); opacity: 0;
+}
+.lt-ripple[aria-pressed="true"]::after { animation: lt-ripple .6s ease-out; }
+@keyframes lt-ripple { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.35); } }
+
+/* Barra de abajo: el icono activo da un saltito. */
+.lt-tab-pop { animation: lt-tab-pop .55s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes lt-tab-pop { 40% { transform: translateY(-4px) scale(1.15); } }
+
+/* Ventanas centradas (escritorio): entran con muelle. */
+@media (min-width: 640px) {
+    .lt-dialog-in { animation: lt-dialog-in .38s var(--lt-spring-soft); }
+}
+@keyframes lt-dialog-in { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+
+/* Capas: cada tipo (lista, sitio, plato) tiñe su página con su color. */
+[data-kind="list"] { --lt-kind: #c4b5fd; }
+[data-kind="place"] { --lt-kind: #7dd3fc; }
+[data-kind="dish"] { --lt-kind: #fcd34d; }
+.lt-kind-aura { position: absolute; inset: 0; pointer-events: none; z-index: 11;
+    background: radial-gradient(75% 85% at 90% 0%, color-mix(in srgb, var(--lt-kind) 50%, transparent), transparent 70%),
+        radial-gradient(60% 60% at 0% 10%, color-mix(in srgb, var(--lt-kind) 22%, transparent), transparent 70%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent); mask-image: linear-gradient(to bottom, #000 45%, transparent);
+    animation: lt-aura 14s ease-in-out infinite alternate; }
+@keyframes lt-aura { to { opacity: .6; } }
+.lt-kind-line { height: 3px; border-radius: 999px; background: linear-gradient(90deg, var(--lt-kind), transparent);
+    transform-origin: left; animation: lt-grow-x .9s .2s var(--lt-ease-out) both; }
+@keyframes lt-grow-x { from { transform: scaleX(0); } }
+
+/* «Así funciona»: los tres pasos se encienden uno tras otro. */
+.lt-how-step { animation: lt-rise .55s var(--lt-ease-out) both; animation-delay: calc(var(--i, 0) * 140ms + 120ms); }
+.lt-how-step .lt-how-emoji { animation: lt-pop .5s var(--lt-spring) both, lt-float 4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 140ms + 260ms), calc(var(--i, 0) * .6s + 1s); }
+@keyframes lt-float { 50% { transform: translateY(-3px); } }
+.lt-how-arrow { animation: lt-nudge 1.8s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 200ms); }
+@keyframes lt-nudge { 50% { transform: translateX(3px); opacity: .55; } }
+
+/* Formulario de reseña: pasos que se rellenan y nota en anillo. */
+.lt-step-dot { transition: background-color .35s, color .35s, transform .35s var(--lt-spring); }
+.lt-step-dot[data-done="true"] { animation: lt-bounce .55s var(--lt-spring); }
+.lt-step-bar { transition: transform .6s var(--lt-ease-out); transform-origin: left; }
+.lt-ring-gauge circle.lt-ring-value { transition: stroke-dashoffset .6s var(--lt-ease-out), stroke .4s; }
+.lt-section-done { animation: lt-glow-once 1s ease-out; }
+@keyframes lt-glow-once { 30% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--lt-success, #34d399) 35%, transparent); } }
+.lt-ready-shine { position: relative; overflow: hidden; }
+.lt-ready-shine::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.35) 50%, transparent 65%);
+    transform: translateX(-100%); animation: lt-shine 2.6s 0.4s ease-in-out infinite; }
+@keyframes lt-shine { 40%, 100% { transform: translateX(100%); } }
+
+/* Chispas al publicar o al completar las notas. */
+.lt-burst { position: fixed; pointer-events: none; z-index: 2147483646; font-size: 22px; line-height: 1;
+    animation: lt-burst 1s var(--lt-ease-out) forwards; }
+@keyframes lt-burst { from { transform: translate(-50%, -50%) scale(.3); opacity: 1; }
+    to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(1); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .lt-rise, .lt-stagger > *, .lt-pop, .lt-bounce, .lt-tab-pop, .lt-dialog-in, .lt-kind-aura, .lt-kind-line,
+    .lt-how-step, .lt-how-step .lt-how-emoji, .lt-how-arrow, .lt-step-dot[data-done="true"], .lt-section-done,
+    .lt-ready-shine::after, .lt-ripple[aria-pressed="true"]::after { animation: none !important; }
+    .lt-press, .lt-lift, .lt-step-dot, .lt-step-bar, .lt-ring-gauge circle.lt-ring-value { transition: none !important; }
+    .lt-press:active:not(:disabled), .lt-lift:hover { transform: none; }
+    .lt-burst { display: none; }
+}
+
+/* Formulario a pantalla completa: en el móvil sube desde abajo. */
+@media (max-width: 639px) {
+    .lt-panel-up { animation: lt-sheet-up .42s var(--lt-ease-out); }
+}
+@media (prefers-reduced-motion: reduce) { .lt-panel-up { animation: none; } }

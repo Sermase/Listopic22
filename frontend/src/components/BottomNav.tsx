@@ -138,7 +138,7 @@ const Tab: React.FC<TabProps> = ({ to, label, icon: Icon, active, badge, onClick
     const content = (
         <>
             <span
-                className={`relative flex h-8 w-12 items-center justify-center rounded-2xl transition-all duration-200 group-active:scale-90 ${active ? 'bg-[var(--lt-accent-soft)] text-[var(--lt-accent)]' : ''}`}
+                className={`relative flex h-8 w-12 items-center justify-center rounded-2xl transition-all duration-200 group-active:scale-90 ${active ? 'lt-tab-pop bg-[var(--lt-accent-soft)] text-[var(--lt-accent)]' : ''}`}
             >
                 <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.4 : 2} />
                 {!!badge && (

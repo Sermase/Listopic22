@@ -18,7 +18,7 @@ const readDismissed = () => {
     try { return localStorage.getItem(HOW_KEY) === '1'; } catch { return false; }
 };
 
-/** «Así funciona»: cuatro líneas para quien entra por primera vez. Se cierra para siempre. */
+/** «Así funciona»: de qué va Listopic en tres pasos que se encienden uno tras otro. Se cierra para siempre. */
 export const HowItWorks: React.FC = () => {
     const [hidden, setHidden] = useState(readDismissed);
     if (hidden) return null;
@@ -26,35 +26,47 @@ export const HowItWorks: React.FC = () => {
         setHidden(true);
         try { localStorage.setItem(HOW_KEY, '1'); } catch { /* sin almacenamiento */ }
     };
-    const rows: Array<{ kind: EntityKind; text: string }> = [
-        { kind: 'list', text: 'El ranking de un plato' },
-        { kind: 'place', text: 'Bares y restaurantes' },
-        { kind: 'dish', text: 'Lo que se valora en cada sitio' },
+    const steps: Array<{ kind: EntityKind; title: string; text: string }> = [
+        { kind: 'list', title: 'Una lista', text: 'El ranking de un plato: bravas, pizzas, tortilla…' },
+        { kind: 'place', title: 'Muchos sitios', text: 'Los bares y restaurantes que lo sirven' },
+        { kind: 'dish', title: 'Tu nota', text: 'Valoras su plato y sube o baja en el ranking' },
     ];
     return (
-        <section aria-label="Así funciona Listopic" className="relative mt-4 rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] px-3.5 py-3 backdrop-blur-xl">
-            <div className="mb-2 flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-[var(--lt-text)]">Así funciona</h2>
-                <button type="button" onClick={close} className="rounded-full px-2 py-0.5 text-xs font-bold text-[var(--lt-accent)]">
+        <section aria-label="Así funciona Listopic" className="lt-rise relative mt-4 overflow-hidden rounded-3xl border border-[var(--lt-border)] bg-[var(--lt-card)] px-4 pb-4 pt-3.5 backdrop-blur-xl">
+            <div className="mb-3 flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-[var(--lt-accent)]">Así funciona</p>
+                    <h2 className="font-display text-base font-bold leading-snug text-[var(--lt-text)]">El ranking de cada plato, sitio a sitio</h2>
+                </div>
+                <button type="button" onClick={close} className="lt-press shrink-0 rounded-full px-2 py-0.5 text-xs font-bold text-[var(--lt-accent)]">
                     Entendido <X aria-hidden="true" className="inline h-3 w-3" />
                 </button>
             </div>
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-2">
-                {rows.map(({ kind, text }) => (
-                    <li key={kind} className="flex min-w-0 flex-col items-start gap-0.5">
-                        <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black uppercase" style={{ backgroundColor: ENTITY_KINDS[kind].color, color: KIND_INK }}>
-                            {ENTITY_KINDS[kind].emoji} {ENTITY_KINDS[kind].plural}
-                        </span>
-                        <span className="text-xs leading-snug text-[var(--lt-text-muted)]">{text}</span>
-                    </li>
+            <ol className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-start gap-1">
+                {steps.map(({ kind, title, text }, i) => (
+                    <React.Fragment key={kind}>
+                        {i > 0 && (
+                            <li aria-hidden="true" className="lt-how-arrow flex h-11 items-center text-[var(--lt-text-muted)]" style={{ '--i': i } as React.CSSProperties}>
+                                <ChevronRight className="h-4 w-4" />
+                            </li>
+                        )}
+                        <li className="lt-how-step flex min-w-0 flex-col items-center gap-1 text-center" style={{ '--i': i } as React.CSSProperties}>
+                            <span
+                                aria-hidden="true"
+                                className="lt-how-emoji flex h-11 w-11 items-center justify-center rounded-2xl text-xl shadow-lg"
+                                style={{ backgroundColor: ENTITY_KINDS[kind].color, color: KIND_INK, boxShadow: `0 10px 22px -12px ${ENTITY_KINDS[kind].color}` }}
+                            >
+                                {ENTITY_KINDS[kind].emoji}
+                            </span>
+                            <span className="text-xs font-black text-[var(--lt-text)]">{title}</span>
+                            <span className="text-[11px] leading-snug text-[var(--lt-text-muted)]">{text}</span>
+                        </li>
+                    </React.Fragment>
                 ))}
-                <li className="flex min-w-0 flex-col items-start gap-0.5">
-                    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black uppercase lt-on-accent" style={{ backgroundImage: 'var(--lt-accent-grad)' }}>
-                        ＋ Valorar
-                    </span>
-                    <span className="text-xs leading-snug text-[var(--lt-text-muted)]">Pon nota a lo que pruebes</span>
-                </li>
-            </ul>
+            </ol>
+            <p className="lt-how-step mt-3 text-center text-[11px] text-[var(--lt-text-muted)]" style={{ '--i': 3 } as React.CSSProperties}>
+                ¿Has probado algo? Pulsa <span className="rounded-full px-1.5 py-0.5 font-black lt-on-accent" style={{ backgroundImage: 'var(--lt-accent-grad)' }}>＋ Valorar</span> y ponle nota.
+            </p>
         </section>
     );
 };
@@ -98,7 +110,7 @@ export interface HomeListTile {
 const ListTile: React.FC<{ list: HomeListTile }> = ({ list }) => (
     <Link
         to={`/list/${list.id}`}
-        className="group relative flex h-24 overflow-hidden rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] transition-transform active:scale-[0.98]"
+        className="group relative flex h-24 overflow-hidden rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] lt-press lt-lift"
         style={{ boxShadow: `inset 4px 0 0 ${ENTITY_KINDS.list.color}` }}
     >
         <span className="relative ml-1 h-full w-20 shrink-0 overflow-hidden bg-[var(--lt-card-strong)]">
@@ -120,7 +132,7 @@ const ListTile: React.FC<{ list: HomeListTile }> = ({ list }) => (
 const RowCard: React.FC<{ row: RankingRow; kind: 'place' | 'dish' }> = ({ row, kind }) => (
     <Link
         to={row.to}
-        className="group block w-40 shrink-0 snap-start overflow-hidden rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] transition-transform active:scale-[0.98] sm:w-48"
+        className="group block w-40 shrink-0 snap-start overflow-hidden rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] lt-press lt-lift sm:w-48"
     >
         <span className="relative block aspect-[4/3] overflow-hidden bg-[var(--lt-card-strong)]">
             {row.imageUrl ? (
@@ -181,7 +193,7 @@ export const HomeEssentials: React.FC<HomeEssentialsProps> = ({ lists, places, d
                     </div>
                 ) : (
                     <>
-                        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+                        <div className="lt-stagger grid grid-cols-2 gap-2.5 md:grid-cols-3">
                             {shownLists.map((list) => <ListTile key={list.id} list={list} />)}
                         </div>
                         {lists.length > LISTS_SHOWN && (
@@ -199,7 +211,7 @@ export const HomeEssentials: React.FC<HomeEssentialsProps> = ({ lists, places, d
                 {loading && places.length === 0 ? <SkeletonRow /> : places.length === 0 ? (
                     <p className="rounded-2xl border border-dashed border-[var(--lt-border)] px-4 py-5 text-center text-sm text-[var(--lt-text-muted)]">Aún no hay sitios valorados aquí. Amplía la distancia o estrena tú el primero.</p>
                 ) : (
-                    <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 hide-scrollbar">
+                    <div className="lt-stagger -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 hide-scrollbar">
                         {places.slice(0, 10).map((row) => <RowCard key={row.key} row={row} kind="place" />)}
                     </div>
                 )}
@@ -209,7 +221,7 @@ export const HomeEssentials: React.FC<HomeEssentialsProps> = ({ lists, places, d
                 <section aria-label="Platos top cerca">
                     <SectionHeader kind="dish" title="Los mejores platos cerca" subtitle="Lo que más nota saca a tu alrededor." to={dishesLink} />
                     {loading && dishes.length === 0 ? <SkeletonRow /> : (
-                        <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 hide-scrollbar">
+                        <div className="lt-stagger -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 hide-scrollbar">
                             {dishes.slice(0, 10).map((row) => <RowCard key={row.key} row={row} kind="dish" />)}
                         </div>
                     )}

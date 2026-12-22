@@ -42,7 +42,7 @@ export const PageKind: React.FC<PageKindProps> = ({ kind, context, hint, classNa
     const meta = ENTITY_KINDS[kind];
     const text = hint === undefined ? meta.hint : hint;
     return (
-        <div className={cn('mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1', className)}>
+        <div data-kind={kind} className={cn('lt-rise mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1', className)}>
             <KindTag kind={kind} size="md" />
             {context && <span className="min-w-0 truncate text-xs font-bold text-[var(--lt-hero-text,var(--lt-text))]">{context}</span>}
             {text && <span className="min-w-0 text-xs font-medium text-[var(--lt-hero-text,var(--lt-text-muted))] opacity-80">{text}</span>}

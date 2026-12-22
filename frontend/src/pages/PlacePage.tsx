@@ -942,6 +942,7 @@ export const PlacePage: React.FC = () => {
         <div className="min-h-screen bg-[var(--lt-bg)] pb-24 md:pb-20">
             {/* Hero */}
             <EntityHero
+                kind="place"
                 imageUrl={heroImageUrl}
                 alt={place.name}
                 ready={heroReady}

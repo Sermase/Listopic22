@@ -1440,6 +1440,7 @@ export const ListPage: React.FC = () => {
         <div className="min-h-screen bg-[var(--lt-bg)] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-20 transition-colors duration-300">
             {/* Hero Section */}
             <EntityHero
+                kind="list"
                 imageUrl={listShareImage}
                 alt={list.name}
                 className="transition-all duration-700"

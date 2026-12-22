@@ -341,7 +341,7 @@ export const CreateListForm: React.FC<CreateListFormProps> = ({ parentListId, pa
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="lt-stagger space-y-6">
             {/* Basic Info */}
             {parentListId && parentListName ? (
                 <div className="flex items-center gap-4 mb-2">
@@ -608,7 +608,7 @@ export const CreateListForm: React.FC<CreateListFormProps> = ({ parentListId, pa
                 <button
                     type="submit"
                     disabled={loading}
-                    className="btn-primary w-full flex-1 py-4 text-base disabled:opacity-70 disabled:cursor-not-allowed"
+                    className="btn-primary lt-press w-full flex-1 py-4 text-base disabled:opacity-70 disabled:cursor-not-allowed"
                 >
                     {loading ? <Loader className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
                     {loading ? 'Guardando...' : parentListId ? 'Crear Minilista' : 'Guardar Lista'}
