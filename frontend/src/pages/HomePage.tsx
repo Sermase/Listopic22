@@ -47,6 +47,7 @@ import { USERNAME_MAX_LENGTH, isUsernameValid } from '../utils/username';
 import { fetchUserReviewsFromAccessibleLists } from '../lib/reviewFallbacks';
 import { compareByRank } from '../lib/scoring';
 import { AreaSelect } from '../components/AreaSelect';
+import { HelpTip } from '../components/HelpTip';
 import { placeRating } from '../lib/placeRating';
 import { AREA_STORAGE_KEY, buildAreaOptions, decodeArea, encodeArea, inferUserGeo, localAreaOptions, matchesArea, type GeoFields, type ListArea } from '../lib/geoAreas';
 import { exploreSearchUrl } from '../lib/searchZones';
@@ -171,12 +172,12 @@ const SHOW_HOME_SCENE = false;
 // Carruseles de lib/homeFeeds que se pintan. Apagados (no borrados) para dejar
 // la Home en 4 bloques; poner a true para recuperar cada uno.
 const HOME_FEEDS_VISIBLE: Record<string, boolean> = {
-    platos: false,
-    recuerdos: false,
+    platos: true,
+    recuerdos: true,
     ranking: false,
     joyas: true,
     listas: false,
-    novedades: false,
+    novedades: true,
     resenas: true,
 };
 const VISIBLE_HOME_FEEDS = Object.keys(HOME_FEEDS_VISIBLE).filter((id) => HOME_FEEDS_VISIBLE[id]);
@@ -234,6 +235,20 @@ export const HomePage: React.FC = () => {
     }, [area]);
 
     const [isMapOpen, setIsMapOpen] = useState(false);
+    // Barra de distancia y mapa: si sale de la vista al bajar, aparece la burbuja flotante.
+    const [areaBarEl, setAreaBarEl] = useState<HTMLDivElement | null>(null);
+    const [areaBarVisible, setAreaBarVisible] = useState(true);
+    useEffect(() => {
+        const el = areaBarEl;
+        if (!el || typeof IntersectionObserver === 'undefined') {
+            setAreaBarVisible(true);
+            return;
+        }
+        // Solo cuenta si la barra quedó arriba (se ha bajado), no si aún no se ha llegado a ella.
+        const io = new IntersectionObserver(([entry]) => setAreaBarVisible(entry.isIntersecting || entry.boundingClientRect.top > 0));
+        io.observe(el);
+        return () => io.disconnect();
+    }, [areaBarEl]);
     // «Más ideas»: mapa, tu zona, colegas y carruseles; plegado para no saturar.
     const [showMore, setShowMore] = useState(false);
     const [gateLoading, setGateLoading] = useState(true);
@@ -1378,6 +1393,15 @@ export const HomePage: React.FC = () => {
             reviews: toSafeNumber(list.reviewsInRangeCount ?? list.reviewCount ?? list.reviewsCount),
         })), [listCandidates]);
     const exploreMore = activeTab === 'explore' && showMore;
+    const areaSelectEl = (
+        <AreaSelect
+            value={areaFilter.kind === 'near' ? `r:${(location && range) || 'all'}` : encodeArea(areaFilter)}
+            range={range}
+            options={areaOptions}
+            onChange={handleAreaSelect}
+            onExplore={() => navigate(exploreSearchUrl({ zone: areaFilter.kind === 'near' ? null : { level: areaFilter.kind, value: areaFilter.value } }))}
+        />
+    );
 
     const homeFeeds = useMemo(() => buildHomeFeeds({
         reviews: reviewsInRange as unknown as HomeFeedReview[],
@@ -1566,16 +1590,10 @@ export const HomePage: React.FC = () => {
                         <div className="mx-auto mt-2 w-full max-w-4xl">
                             <HowItWorks />
                             {/* Distancia arriba del todo: manda en todo lo de debajo. Y el mapa, a un toque. */}
-                            <div className="lt-rise mt-4 flex items-center gap-2 rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] p-2 pl-3 backdrop-blur-xl">
-                                <span className="shrink-0 text-xs font-bold text-[var(--lt-text-muted)]">📍 Cerca de ti</span>
-                                <div className="min-w-0 flex-1">
-                                    <AreaSelect
-                                        value={areaFilter.kind === 'near' ? `r:${(location && range) || 'all'}` : encodeArea(areaFilter)}
-                                        range={range}
-                                        options={areaOptions}
-                                        onChange={handleAreaSelect}
-                                        onExplore={() => navigate(exploreSearchUrl({ zone: areaFilter.kind === 'near' ? null : { level: areaFilter.kind, value: areaFilter.value } }))}
-                                    />
+                            <div ref={setAreaBarEl} className="lt-rise mt-4 flex items-center gap-2 rounded-2xl border border-[var(--lt-border)] bg-[var(--lt-card)] p-2 backdrop-blur-xl">
+                                <div className="flex min-w-0 flex-1 items-center gap-1">
+                                    {areaSelectEl}
+                                    <HelpTip topic="cerca" />
                                 </div>
                                 <button
                                     type="button"
@@ -1586,6 +1604,23 @@ export const HomePage: React.FC = () => {
                                     <MapIcon className="h-4 w-4 text-[var(--lt-accent)]" /> Mapa
                                 </button>
                             </div>
+                            {/* Burbuja: al bajar y perder de vista la barra, la distancia y el mapa siguen a mano. */}
+                            {!areaBarVisible && !isMapOpen && (
+                                <div className="lt-pop fixed inset-x-0 z-30 flex justify-center px-4 pointer-events-none" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 6.25rem)' }}>
+                                    <div className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-[var(--lt-border)] bg-[var(--lt-card-strong)]/95 p-1 pl-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl">
+                                        {areaSelectEl}
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsMapOpen(true)}
+                                            aria-label="Abrir mapa"
+                                            className="lt-press flex h-9 w-9 items-center justify-center rounded-full lt-on-accent"
+                                            style={{ backgroundImage: 'var(--lt-accent-grad)' }}
+                                        >
+                                            <MapIcon className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                             {widenedRange !== undefined && chosenRange !== null && !showMore && (
                                 <p className="mt-2 px-1 text-xs font-medium text-[var(--lt-text-muted)]">
                                     🔭 Poco a {formatRangeKm(chosenRange)}: te enseño hasta {widenedRange === null ? 'cualquier distancia' : formatRangeKm(widenedRange)}.
@@ -1624,39 +1659,9 @@ export const HomePage: React.FC = () => {
                         </div>
                     )}
 
-                    {/* Map Collapsible */}
-                    {activeTab === 'explore' && (showMore || isMapOpen) && (
-                        <div className="max-w-4xl mx-auto mt-6">
-                            <div className="bg-[var(--lt-card)] border border-[var(--lt-border)] rounded-2xl overflow-hidden backdrop-blur-xl transition-all duration-300">
-                                <div className="w-full p-3 flex items-center justify-between text-[var(--lt-text-muted)]">
-                                    <button
-                                        onClick={() => setIsMapOpen(true)}
-                                        className="flex items-center gap-2 hover:text-white transition-colors shrink-0 text-left"
-                                    >
-                                        <MapIcon className="w-5 h-5 text-gray-400" />
-                                        <span className="font-bold text-sm">Mapa</span>
-                                    </button>
-
-                                    <div className="flex items-center justify-end gap-2 sm:gap-3 min-w-0 flex-1 ml-2">
-                                        <AreaSelect
-                                            value={areaFilter.kind === 'near' ? `r:${(location && range) || 'all'}` : encodeArea(areaFilter)}
-                                            range={range}
-                                            options={areaOptions}
-                                            onChange={handleAreaSelect}
-                                            onExplore={() => navigate(exploreSearchUrl({ zone: areaFilter.kind === 'near' ? null : { level: areaFilter.kind, value: areaFilter.value } }))}
-                                        />
-
-                                        <button
-                                            onClick={() => setIsMapOpen(true)}
-                                            className="flex h-9 min-w-9 items-center justify-center gap-1 rounded-full px-2 text-xs font-bold text-[var(--lt-text-muted)] hover:text-[var(--lt-text)] hover:bg-[var(--lt-glass)] transition-colors whitespace-nowrap shrink-0" aria-label="Ver mapa"
-                                        >
-                                            <span className="hidden sm:inline">Ver mapa</span>
-                                            <Maximize2 className="w-4 h-4" />
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            {/* A pantalla completa: solo se monta (y descarga Leaflet) cuando se abre. */}
+                    {/* Mapa a pantalla completa (barra de arriba o burbuja): solo se monta (y descarga Leaflet) cuando se abre. */}
+                    {activeTab === 'explore' && isMapOpen && (
+                        <div>
                             <FullMapModal
                                 isOpen={isMapOpen}
                                 onClose={() => setIsMapOpen(false)}

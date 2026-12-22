@@ -195,6 +195,8 @@ const fileFromExistingPhoto = async (url: string, index: number, storagePath?: s
     return new File([blob], `review-photo-${index + 1}.${extension}`, { type });
 };
 
+const REVIEW_GUIDE_KEY = 'listopic_review_guide_v1';
+
 export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChange, prefillPlaceId, prefillItemName, editReviewId: editReviewIdProp, lockList = false, closeOnBack = true, onClose, onSuccess, suggestedListIds }) => {
     useBodyScrollLock(true);
     useBackToClose(closeOnBack, onClose);
@@ -248,6 +250,14 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
     const scrollRef = useRef<HTMLDivElement>(null);
     const commentRef = useRef<HTMLTextAreaElement>(null);
     const scoreRingRef = useRef<HTMLDivElement>(null);
+    // Guía de la primera vez: qué es valorar y sus pasos. Se cierra para siempre (y se reabre con «?»).
+    const [showGuide, setShowGuide] = useState(() => {
+        try { return localStorage.getItem(REVIEW_GUIDE_KEY) !== '1'; } catch { return true; }
+    });
+    const closeGuide = () => {
+        setShowGuide(false);
+        try { localStorage.setItem(REVIEW_GUIDE_KEY, '1'); } catch { /* sin almacenamiento */ }
+    };
     const handlePointerDown = (e: React.PointerEvent) => {
         // If the user taps on something that is NOT a text input/textarea, blur the active element.
         // This dismisses the mobile keyboard immediately and prevents browser scroll jumps.
@@ -1259,6 +1269,16 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                             </div>
                         </div>
 
+                        <div className="relative flex items-center gap-2">
+                        <button
+                            type="button"
+                            aria-label="Cómo se valora"
+                            aria-pressed={showGuide}
+                            onClick={() => setShowGuide((v) => !v)}
+                            className="lt-press grid h-8 w-8 place-items-center rounded-xl border border-white/10 bg-white/5 text-sm font-black text-[var(--lt-text-muted)]"
+                        >
+                            ?
+                        </button>
                         <button
                             aria-label="Cerrar"
                             onClick={onClose}
@@ -1266,6 +1286,7 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
                         >
                             <X className="w-4 h-4 text-gray-400" />
                         </button>
+                        </div>
                     </div>
 
                     {/* ── Pasos: se rellenan al completar cada parte; tocar uno lleva a su sitio ── */}
@@ -1295,6 +1316,32 @@ export const AddReviewForm: React.FC<AddReviewFormProps> = ({ listId, onListChan
 
                     {/* ── Scrollable body ────────────────────────────── */}
                     <div ref={scrollRef} className="overflow-y-auto flex-1 custom-scrollbar" onPointerDown={handlePointerDown}>
+
+                        {/* ── Guía de la primera vez ─────────────────── */}
+                        {showGuide && (
+                            <div className="px-4 pt-4">
+                                <section aria-label="Cómo se valora" className="lt-rise rounded-2xl border border-[var(--lt-accent-border)] bg-[var(--lt-accent-soft)] p-4">
+                                    <div className="mb-2 flex items-start justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-black text-[var(--lt-text)]">👋 ¿Primera vez valorando?</p>
+                                            <p className="mt-0.5 text-xs leading-snug text-[var(--lt-text-muted)]">
+                                                Pones nota a un plato que has probado en un sitio. Tu nota lo sube o lo baja en el ranking de su lista.
+                                            </p>
+                                        </div>
+                                        <HelpTip topic="nota" />
+                                    </div>
+                                    <ol className="lt-stagger space-y-1.5 text-xs text-[var(--lt-text)]">
+                                        <li><b>🏆 Lista</b> · qué plato es: bravas, pizza, tortilla…</li>
+                                        <li><b>📍 Sitio</b> · el bar o restaurante donde lo comiste</li>
+                                        <li><b>🍽️ Plato</b> · cómo se llama allí (o elige uno que ya esté)</li>
+                                        <li><b>⭐ Notas</b> · de 0 a 10 en cada criterio; la media es tu nota</li>
+                                    </ol>
+                                    <button type="button" onClick={closeGuide} className="lt-press mt-3 w-full rounded-xl py-2 text-xs font-black lt-on-accent" style={{ backgroundImage: 'var(--lt-accent-grad)' }}>
+                                        Entendido, a valorar
+                                    </button>
+                                </section>
+                            </div>
+                        )}
 
                         {/* ── Sección: ¿En qué lista? ─────────────────── */}
                         <div className="px-4 pt-4" data-step="list">
