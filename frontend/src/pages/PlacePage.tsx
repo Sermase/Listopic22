@@ -55,6 +55,7 @@ import { compareByRank } from '../lib/scoring';
 import { PlaceStatsPanel } from '../components/place/PlaceStatsPanel';
 import { PlaceSectionHeader } from '../components/place/PlaceSectionHeader';
 import { DishRateButton } from '../components/place/DishRateButton';
+import { PlacePhotoPlaceholder } from '../components/PlacePhotoPlaceholder';
 import { DishQuickSheet, type DishQuickSheetDish } from '../components/place/DishQuickSheet';
 import { MarqueeText } from '../components/ui/MarqueeText';
 import { KindTag, PageKind } from '../components/ui/KindTag';
@@ -2154,7 +2155,6 @@ export const PlacePage: React.FC = () => {
                                     />
                                     <div className="divide-y divide-[var(--lt-border)]">
                                         {dishes.map((dish, idx) => {
-                                            const isTop = dish.avg >= 8.5 && idx < 3 && !dish.unavailable;
                                             const untried = dish.count === 0;
                                             const official = place.hasBusinessPro
                                                 ? (officialItemsById.get(dish.itemId) ?? place.officialItemData?.[dish.name.trim().toLowerCase()])
@@ -2181,27 +2181,23 @@ export const PlacePage: React.FC = () => {
                                                     })}
                                                     className={`flex flex-1 min-w-0 items-center gap-3 sm:gap-4 pl-4 sm:pl-5 pr-2 py-3 sm:py-4 group text-left ${dish.unavailable ? 'opacity-50' : ''}`}
                                                 >
-                                                    {/* Rank */}
-                                                    <span className={`w-5 shrink-0 text-center font-display text-sm font-bold tabular-nums ${idx < 3 ? 'text-[var(--lt-accent)]' : 'text-[var(--lt-text-muted)]'}`}>{dish.unavailable || untried ? '·' : idx + 1}</span>
-
-                                                    {/* Photo thumbnail */}
-                                                    <div className="w-12 h-12 rounded-xl bg-[var(--lt-card)] border border-[var(--lt-border)] overflow-hidden shrink-0">
-                                                        {dish.photo ? (
-                                                            <ProgressiveImage
-                                                                src={dish.photo}
-                                                                alt={dish.name}
-                                                                containerClassName="w-full h-full"
-                                                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                                                fallback={
-                                                                    <div className="w-full h-full flex items-center justify-center">
-                                                                        <Utensils className="w-4 h-4 text-gray-600" />
-                                                                    </div>
-                                                                }
-                                                            />
-                                                        ) : (
-                                                            <div className="w-full h-full flex items-center justify-center">
-                                                                <Utensils className="w-4 h-4 text-gray-600" />
-                                                            </div>
+                                                    {/* Foto con medalla para los tres primeros */}
+                                                    <div className="relative w-14 h-14 shrink-0">
+                                                        <div className="w-full h-full rounded-2xl overflow-hidden bg-[var(--lt-card)]">
+                                                            {dish.photo ? (
+                                                                <ProgressiveImage
+                                                                    src={dish.photo}
+                                                                    alt={dish.name}
+                                                                    containerClassName="w-full h-full"
+                                                                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                                                    fallback={<PlacePhotoPlaceholder compact variant="group" className="[&>span]:text-2xl" />}
+                                                                />
+                                                            ) : (
+                                                                <PlacePhotoPlaceholder compact variant="group" className="[&>span]:text-2xl" />
+                                                            )}
+                                                        </div>
+                                                        {idx < 3 && !dish.unavailable && !untried && (
+                                                            <span aria-label={`Puesto ${idx + 1}`} className="absolute -left-1.5 -top-1.5 text-lg leading-none drop-shadow">{['🥇', '🥈', '🥉'][idx]}</span>
                                                         )}
                                                     </div>
 
@@ -2209,9 +2205,6 @@ export const PlacePage: React.FC = () => {
                                                     <div className="flex-1 min-w-0">
                                                         <div className="flex min-w-0 items-center gap-2">
                                                             <MarqueeText text={dish.name} className="flex-1 font-semibold text-[var(--lt-text)] group-hover:text-[var(--lt-accent)] transition-colors text-sm sm:text-base" />
-                                                            {isTop && (
-                                                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 shrink-0">★ Top</span>
-                                                            )}
                                                             {dish.unavailable ? (
                                                                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded border border-[var(--lt-border)] bg-[var(--lt-card-strong)] text-[var(--lt-text-muted)] shrink-0">🚫 Ya no lo sirven</span>
                                                             ) : official && official.available === false && (

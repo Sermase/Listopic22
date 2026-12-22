@@ -38,6 +38,7 @@ import { peopleLabel, toMinilistCard } from '../lib/minilists';
 import { SearchMapView } from '../components/SearchMapView';
 import { useLocation } from '../hooks/useLocation';
 import { Modal } from '../components/ui/Modal';
+import { Select } from '../components/ui/Select';
 import { getPlaceTypeLabel, getPlaceTypeLabels } from '../utils/placeTypeLabels';
 import { fetchClosedStatusesForPlaceIds, isClosedPlaceStatus } from '../utils/placeStatus';
 import { placeCardScore } from '../lib/placeRating';
@@ -412,15 +413,14 @@ const SortControl = ({
     return (
         <div className="relative flex items-center rounded-full border border-[var(--lt-border)] bg-[var(--lt-card)] pl-2.5 pr-2 transition-colors hover:border-[var(--lt-accent-border)]">
             <ArrowUpDown className="pointer-events-none w-3.5 h-3.5 shrink-0 text-[var(--lt-accent)]" aria-hidden="true" />
-            <select
+            <Select
                 value={value}
-                onChange={e => onChange(e.target.value)}
-                aria-label="Ordenar resultados"
-                className="appearance-none bg-transparent border-0 py-1.5 pl-1.5 pr-4 text-xs font-bold text-[var(--lt-text)] focus:outline-none cursor-pointer"
-            >
-                {opts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 w-3 h-3 text-[var(--lt-text-muted)]" aria-hidden="true" />
+                onChange={onChange}
+                title="Ordenar por"
+                ariaLabel="Ordenar resultados"
+                options={opts.map(o => ({ value: String(o.value), label: o.label }))}
+                className="border-0 bg-transparent py-1.5 pl-1.5 pr-0 text-xs font-bold"
+            />
         </div>
     );
 };
@@ -1205,14 +1205,14 @@ const GeoControls = ({
         <div className="flex items-center gap-2">
             {locLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--lt-text-muted)]" aria-label="Buscando tu ubicación" />}
             {!locError && (
-                <select
-                    value={geoRadius}
-                    onChange={e => onRadiusChange(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-                    aria-label="Radio de búsqueda"
-                    className="bg-[var(--lt-card)] border border-[var(--lt-success)]/40 rounded-full px-3 py-1.5 text-xs font-bold text-[var(--lt-text)] focus:outline-none"
-                >
-                    {GEO_RADIUS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
+                <Select
+                    value={String(geoRadius)}
+                    onChange={v => onRadiusChange(v === 'all' ? 'all' : Number(v))}
+                    title="Distancia"
+                    ariaLabel="Radio de búsqueda"
+                    options={GEO_RADIUS_OPTIONS.map(o => ({ value: String(o.value), label: o.label }))}
+                    className="rounded-full border-[var(--lt-success)]/40 px-3 py-1.5 text-xs font-bold"
+                />
             )}
             {locError && <span className="text-xs text-[var(--lt-danger)]">{locError}</span>}
         </div>
@@ -1279,20 +1279,25 @@ const QuickFilters = ({
     geoActive,
     locLoading,
     onToggleGeo,
+    inline = false,
 }: {
     activeTab: string;
     isGeoTab: boolean;
     geoActive: boolean;
     locLoading: boolean;
     onToggleGeo: () => void;
+    /** Dentro de otra fila (móvil): sin su propio contenedor. */
+    inline?: boolean;
 }) => {
     const showReviewUserTypes = activeTab === 'items' || activeTab === 'grouped_items' || activeTab === 'places';
     const showPlaceTypes = activeTab === 'places';
 
     if (!isGeoTab && !showReviewUserTypes && !showPlaceTypes) return null;
 
+    const Wrap = inline ? React.Fragment : 'div';
+    const wrapProps = inline ? {} : { className: '-mx-4 flex gap-1.5 overflow-x-auto hide-scrollbar px-4 pb-1 lg:mx-0 lg:px-0' };
     return (
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto hide-scrollbar px-4 pb-1 lg:mx-0 lg:px-0">
+        <Wrap {...wrapProps}>
             {isGeoTab && (
                 <button
                     type="button"
@@ -1323,7 +1328,7 @@ const QuickFilters = ({
                     <QuickFacetButton attribute="types" value="bar" label="Bares" icon={Wine} />
                 </>
             )}
-        </div>
+        </Wrap>
     );
 };
 
@@ -1842,8 +1847,8 @@ export const SearchPage: React.FC = () => {
 
                             {/* MAIN CONTENT */}
                             <div className="flex-1 min-w-0">
-                                {/* Mobile: filtros + mapa + zona, en una fila */}
-                                <div className="flex flex-wrap items-center gap-1.5 mb-2 lg:hidden">
+                                {/* Móvil: filtros, mapa, zona y filtros rápidos en una sola fila que se desliza */}
+                                <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto hide-scrollbar px-4 pb-1 mb-2 lg:hidden [&>*]:shrink-0">
                                     <FilterTrigger onClick={() => setMobileFiltersOpen(true)} />
                                     {isGeoTab && (
                                         <button
@@ -1855,6 +1860,14 @@ export const SearchPage: React.FC = () => {
                                         </button>
                                     )}
                                     {zoneBar}
+                                    <QuickFilters
+                                        activeTab={activeTab}
+                                        isGeoTab={isGeoTab}
+                                        geoActive={effectiveGeoActive}
+                                        locLoading={locLoading}
+                                        onToggleGeo={toggleGeo}
+                                        inline
+                                    />
                                 </div>
                                 {zoneBar && <div className="hidden lg:block mb-2">{zoneBar}</div>}
                                 {activeTab === 'lists' && (
@@ -1873,13 +1886,15 @@ export const SearchPage: React.FC = () => {
                                         ))}
                                     </div>
                                 )}
-                                <QuickFilters
-                                    activeTab={activeTab}
-                                    isGeoTab={isGeoTab}
-                                    geoActive={effectiveGeoActive}
-                                    locLoading={locLoading}
-                                    onToggleGeo={toggleGeo}
-                                />
+                                <div className="hidden lg:block">
+                                    <QuickFilters
+                                        activeTab={activeTab}
+                                        isGeoTab={isGeoTab}
+                                        geoActive={effectiveGeoActive}
+                                        locLoading={locLoading}
+                                        onToggleGeo={toggleGeo}
+                                    />
+                                </div>
 
                                 {/* Controls bar */}
                                 <div className="flex flex-wrap items-center gap-2 mb-2 mt-2">

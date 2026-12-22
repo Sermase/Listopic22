@@ -46,7 +46,7 @@ const ReviewSheet: React.FC<{
     reactionConfig?: { like?: string; dislike?: string };
     placeClosedStatus?: string;
 }> = ({ review, onDelete, onEdit, onClose, reactionConfig, placeClosedStatus }) => {
-    const title = review ? (review.placeName || review.itemName || 'Reseña') : '';
+    const title = review ? 'Reseña' : '';
     return (
         <Modal
             isOpen={!!review}

@@ -337,7 +337,7 @@ export const ListItemCard: React.FC<ListItemCardProps> = ({ item, rank, contextR
                         )}
 
                         {/* Stats + Score */}
-                        <div className="flex items-center justify-between border-t border-[var(--lt-border)] pt-1.5 mt-auto">
+                        <div className="flex items-center justify-between gap-2 pt-1 mt-auto">
                             <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--lt-text-muted)] font-medium">
                                 {groupingMode === 'list' ? (
                                     <>
@@ -352,10 +352,8 @@ export const ListItemCard: React.FC<ListItemCardProps> = ({ item, rank, contextR
                                     </>
                                 ) : item.reviewCount > 0 && (
                                     <span className="flex items-center gap-0.5" title={item.scoreKind === 'bot' ? 'Reseñas de bots' : undefined}>
-                                        {item.scoreKind === 'bot'
-                                            ? <Bot className="w-3 h-3 text-[var(--lt-text-muted)]" />
-                                            : <Star className="w-3 h-3 text-[var(--lt-accent)]" />}
-                                        {item.reviewCount}
+                                        {item.scoreKind === 'bot' && <Bot className="w-3 h-3 text-[var(--lt-text-muted)]" />}
+                                        {`${item.reviewCount} ${item.reviewCount === 1 ? 'reseña' : 'reseñas'}`}
                                     </span>
                                 )}
                                 {item.itemCount !== undefined && (

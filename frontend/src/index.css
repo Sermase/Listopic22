@@ -1751,6 +1751,16 @@ html.theme-light .lt-media-card .bg-black\/60 { background-color: rgba(0, 0, 0, 
     line-height: 1.3;
     padding: 1px 5px;
     max-width: calc(100% - 4.5rem);
+    /* Una sola línea; al tocarla o pasar el ratón se lee entera. */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: .75;
+}
+.leaflet-container .leaflet-control-attribution:hover,
+.leaflet-container .leaflet-control-attribution:active {
+    white-space: normal;
+    opacity: 1;
 }
 
 /* Escala única de notas (lib/scoreScale.ts): color del número sobre el fondo

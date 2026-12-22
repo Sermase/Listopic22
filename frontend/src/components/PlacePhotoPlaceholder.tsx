@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, MessageSquare, Utensils } from 'lucide-react';
+import { ENTITY_KINDS, type EntityKind } from '../lib/entityKinds';
 
 interface PlacePhotoPlaceholderProps {
     className?: string;
@@ -7,38 +7,28 @@ interface PlacePhotoPlaceholderProps {
     variant?: 'place' | 'group' | 'review';
 }
 
-export const PlacePhotoPlaceholder: React.FC<PlacePhotoPlaceholderProps> = ({ className = '', compact = false, variant = 'place' }) => {
-    const config = {
-        place: {
-            icon: MapPin,
-            label: 'Sin foto del sitio',
-            gradient: 'from-slate-900 via-slate-800 to-slate-900',
-        },
-        group: {
-            icon: Utensils,
-            label: 'Sin foto del grupo',
-            gradient: 'from-zinc-950 via-stone-900 to-slate-950',
-        },
-        review: {
-            icon: MessageSquare,
-            label: 'Sin foto de reseña',
-            gradient: 'from-indigo-950 via-slate-900 to-slate-950',
-        },
-    }[variant];
-    const Icon = config.icon;
+const KIND_BY_VARIANT: Record<NonNullable<PlacePhotoPlaceholderProps['variant']>, EntityKind> = {
+    place: 'place',
+    group: 'dish',
+    review: 'review',
+};
 
+const LABELS = { place: 'Sin foto del sitio', group: 'Sin foto del plato', review: 'Sin foto' };
+
+/** Sin foto: el color y el emoji de su tipo (sitio, plato, reseña) sobre un degradado suave. */
+export const PlacePhotoPlaceholder: React.FC<PlacePhotoPlaceholderProps> = ({ className = '', compact = false, variant = 'place' }) => {
+    const kind = ENTITY_KINDS[KIND_BY_VARIANT[variant]];
     return (
-        <div className={`w-full h-full bg-gradient-to-br ${config.gradient} flex items-center justify-center ${className}`}>
-            <div className="flex flex-col items-center justify-center text-center px-2">
-                <div className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-2">
-                    <Icon className="w-5 h-5 text-white/45" />
-                </div>
-                {!compact && (
-                    <p className="text-[10px] uppercase tracking-wider text-white/45 font-semibold">
-                        {config.label}
-                    </p>
-                )}
-            </div>
+        <div
+            role="img"
+            aria-label={LABELS[variant]}
+            className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-[var(--lt-card-strong)] ${className}`}
+            style={{ backgroundImage: `radial-gradient(120% 90% at 30% 20%, ${kind.color}33 0%, transparent 60%), radial-gradient(90% 80% at 85% 100%, ${kind.color}1f 0%, transparent 70%)` }}
+        >
+            <span aria-hidden="true" className={`select-none leading-none opacity-80 drop-shadow-sm ${compact ? 'text-3xl' : 'text-5xl'}`}>{kind.emoji}</span>
+            {!compact && (
+                <span className="absolute bottom-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--lt-text-muted)]">{LABELS[variant]}</span>
+            )}
         </div>
     );
 };

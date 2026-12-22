@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useMemo, useState } from 'react';
+import { Select } from './ui/Select';
 import { createPortal } from 'react-dom';
 import { deleteField, doc, getDoc, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
 import { Camera, ClipboardPaste, Loader, Pencil, Plus, Settings2, Trash2, X } from 'lucide-react';
@@ -103,14 +104,14 @@ const FeatureRequestSection: React.FC<{ listId: string; candidates: ContestCandi
                 <p className="text-xs text-[var(--lt-text-muted)]">Apunta algún aspirante para poder elegir la zona.</p>
             ) : (
                 <div className="flex gap-2">
-                    <select
+                    <Select
                         value={choice}
-                        onChange={(e) => setChoice(e.target.value)}
-                        aria-label="Zona donde destacar"
-                        className="min-w-0 flex-1 rounded-lg bg-[var(--lt-glass)] border border-[var(--lt-border)] px-2 py-2 text-sm text-[var(--lt-text)]"
-                    >
-                        {options.map((o) => <option key={`${o.level}:${o.value}`} value={`${o.level}:${o.value}`}>{o.label}</option>)}
-                    </select>
+                        onChange={setChoice}
+                        title="Zona donde destacar"
+                        ariaLabel="Zona donde destacar"
+                        className="min-w-0 flex-1"
+                        options={options.map((o) => ({ value: `${o.level}:${o.value}`, label: o.label }))}
+                    />
                     <button type="button" onClick={() => send(false)} disabled={busy || (status === 'pending' && choice === `${request!.level}:${request!.value}`) || (status === 'approved' && choice === `${request!.level}:${request!.value}`)}
                         className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--lt-accent-soft)] border border-[var(--lt-accent-border)] text-sm font-bold text-[var(--lt-accent)] disabled:opacity-50">
                         {busy && <Loader className="w-4 h-4 animate-spin" />}

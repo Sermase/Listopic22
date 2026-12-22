@@ -85,7 +85,6 @@ export const Modal: React.FC<ModalProps> = ({
           maxHeight: 'calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 0.5rem)',
         }}
       >
-        {swipe && <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[var(--lt-border-strong,rgba(255,255,255,0.2))] sm:hidden" />}
         <header className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[var(--lt-card-strong)]/95 px-4 py-3 backdrop-blur-xl">
           <div id={titleId} className="min-w-0 font-bold text-[var(--lt-text)]">{title}</div>
           <IconButton label={closeLabel} icon={<X className="w-5 h-5" />} variant="ghost" onClick={onClose} />

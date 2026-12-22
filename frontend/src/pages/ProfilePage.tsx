@@ -78,6 +78,7 @@ import { LevelStrip } from "../components/profile/LevelStrip";
 import { levelTitleFor } from "../lib/levelTitles";
 import { ProfileLevelPanel } from "../components/profile/ProfileLevelPanel";
 import { ReviewGalleryGrid } from "../components/ReviewGalleryGrid";
+import { Select } from "../components/ui/Select";
 import {
   buildGamificationMetrics,
   getLevelInfo,
@@ -2222,18 +2223,20 @@ export const ProfilePage: React.FC = () => {
                 </div>
 
                 <div className="inline-flex rounded-xl border border-white/10 bg-[var(--lt-card-strong)]/70 p-1 min-w-0 max-w-[130px] sm:max-w-[200px]">
-                  <select
+                  <Select
                     value={reviewListFilter}
-                    onChange={(e) => setReviewListFilter(e.target.value)}
-                    className="bg-transparent border-none text-xs font-bold text-gray-300 px-2 py-1 outline-none focus:ring-0 cursor-pointer w-full min-w-0 truncate"
-                  >
-                    <option value="all" className="bg-[var(--lt-card-strong)] text-white">Listas</option>
-                    {availableListsForFilter.map(list => (
-                      <option key={list.id} value={list.id} className="bg-[var(--lt-card-strong)] text-white">
-                        {list.count !== null ? `${list.name} (${list.count})` : list.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setReviewListFilter}
+                    title="Ver reseñas de"
+                    ariaLabel="Lista"
+                    className="w-full min-w-0 border-0 bg-transparent px-2 py-1 text-xs font-bold"
+                    options={[
+                      { value: 'all', label: 'Todas las listas' },
+                      ...availableListsForFilter.map((list) => ({
+                        value: list.id,
+                        label: list.count !== null ? `${list.name} (${list.count})` : list.name,
+                      })),
+                    ]}
+                  />
                 </div>
               </div>
 
