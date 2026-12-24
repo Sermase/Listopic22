@@ -26,6 +26,12 @@ En Listopic, Claude puede fusionar PRs y desplegar (Hosting, Functions y reglas)
 - Al terminar, informa de qué se ha desplegado y cómo revertirlo.
 - Siempre se pregunta antes de: borrar o migrar datos de producción, abrir reglas (permitir más lectura o escritura de la que había) o cambiar facturación o APIs de pago.
 
+## IstariJuegos (listopic.es/istarijuegos)
+- `juegos/` es una web estática aparte: el menú (`index.html`) y una carpeta por juego. `tools/istarijuegos/montar.sh` la añade a `frontend/dist` en los workflows de Hosting, después del build. No la metas en `frontend/public`: acabaría dentro de la app de Android. En un despliegue a mano hay que ejecutarlo antes de `firebase deploy`, o los juegos desaparecen de la web.
+- Para actualizar un juego: `node tools/istarijuegos/importar.mjs <juego> <carpeta con su index.html>`. Quita fuentes y scripts de fuera y pone el botón «Más juegos».
+- Comparte origen, sesión y `localStorage` con Listopic: nada de scripts de terceros, ni salas en línea que pinten datos de desconocidos. Por eso el Gran Premio del Salón va en un iframe desde su propia web (repo `Sermase/gp-salon`), que se actualiza sola.
+- Un juego nuevo: su carpeta en `juegos/`, su portada en `juegos/portadas/`, su ficha en `juegos/index.html` y su botón en `importar.mjs`.
+
 ## Sistema visual (ya existe: extiéndelo, no lo dupliques)
 - Tokens en `frontend/src/index.css`: `@theme` (fuentes `--font-sans` Manrope, `--font-display` Space Grotesk, colores `--color-brand-*`) y variables `--lt-*` (texto, acento, peligro…), con temas en `lib/themeAmbience.ts`.
 - Kit propio en `frontend/src/components/ui/` (Button, Card, IconButton, Modal, Tabs) y `cn()` en `lib/utils.ts`. Úsalo antes de crear componentes nuevos.

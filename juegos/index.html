@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>IstariJuegos</title>
+<meta name="description" content="Seis juegos hechos en casa que se abren en el navegador, gratis y sin cuenta: enanos, coches de juguete, ajolotes, mamporros, bichos que andan contigo y juegos para el bar.">
+<meta name="theme-color" content="#1f1870">
+<link rel="canonical" href="https://listopic.es/istarijuegos">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://listopic.es/istarijuegos">
+<meta property="og:title" content="IstariJuegos">
+<meta property="og:description" content="Seis juegos hechos en casa. Se abren en el navegador, gratis y sin cuenta.">
+<meta property="og:image" content="https://listopic.es/istarijuegos/portadas/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/istarijuegos/sombrero.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/istarijuegos/comun/fuentes.css">
+<style>
+:root{color-scheme:dark;--fondo:#1f1870;--hondo:#150f55;--lavanda:#cdc7ff;--blanco:#fff;--azul:#2f6bff;--violeta:#9a4dff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fondo);color:var(--blanco);font:500 17px/1.45 Manrope,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.ancho{max-width:1200px;margin:0 auto;padding:0 20px}
+h1,h2,p{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--blanco);outline-offset:3px}
+
+.cabeza{display:grid;grid-template-columns:minmax(0,1fr) 150px;column-gap:8px;align-items:end;padding-top:28px;padding-bottom:28px}
+h1{grid-column:1/-1;font-size:clamp(46px,14.2vw,108px);font-weight:800;letter-spacing:-.05em;line-height:.95;margin-left:-.04em}
+.lema{grid-column:1/-1;color:var(--lavanda);max-width:34ch;margin-top:12px}
+.elige{padding-bottom:6px}
+.elige button{font:inherit;font-weight:800;color:var(--fondo);background:var(--blanco);border:0;border-radius:12px;min-height:50px;padding:10px 20px;cursor:pointer}
+.elige p{min-height:3em;margin-top:10px;color:var(--lavanda);font-size:16px;line-height:1.4}
+.elige p a{color:var(--blanco);font-weight:800;text-underline-offset:3px}
+
+.escena{position:relative;height:176px}
+.gorro{position:absolute;right:0;bottom:0;width:142px;transform-origin:50% 100%}
+.gorro svg{display:block;width:100%;height:auto}
+.salida{position:absolute;right:22px;bottom:56px;width:108px;border-radius:8px;overflow:hidden;transform:translateY(64px) scale(.35);opacity:0;transform-origin:50% 100%;background:var(--hondo)}
+.salida img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.busca .gorro{animation:busca .55s ease-in-out}
+.fuera .salida{transform:translateY(-22px) rotate(-6deg);opacity:1;transition:transform .5s cubic-bezier(.2,1.5,.4,1),opacity .12s}
+@keyframes busca{0%,100%{transform:none}20%{transform:rotate(-7deg) scaleY(.94)}45%{transform:rotate(6deg) scaleY(1.05)}70%{transform:rotate(-4deg) scaleY(.96)}}
+
+.juegos{display:grid;gap:18px;padding-bottom:44px}
+.juego{display:flex;flex-direction:column;border-radius:16px;overflow:hidden;text-decoration:none;background:var(--c);color:var(--t);-webkit-tap-highlight-color:transparent}
+.arte{flex:1 1 auto;aspect-ratio:16/9;overflow:hidden;position:relative}
+.arte img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--p,50% 50%)}
+.banda{flex:none;padding:16px 18px 18px}
+.banda h2{font:var(--f);line-height:1.05;color:var(--n);margin-bottom:8px;overflow-wrap:break-word}
+.banda small{display:block;font-size:15px;line-height:1.4;margin-top:6px;opacity:.86}
+@media(hover:hover){.juego:hover{outline:3px solid var(--blanco);outline-offset:3px}}
+.barbahonda{--c:#6d1226;--t:#f7e6cf;--n:#ffd98a;--f:700 46px/1 "Grenze Gotisch",serif;--p:50% 62%}
+.salon{--c:#2a1d14;--t:#fff8e8;--n:#f0b323;--f:400 34px/1 "Racing Sans One",sans-serif;--p:50% 70%}
+.ajolotes{--c:#07545a;--t:#e6fbf6;--n:#ff9cc0;--f:400 34px/1 "Lilita One",sans-serif;--p:40% 40%}
+.mamporro{--c:#b01f16;--t:#fff3dc;--n:#ffcf3f;--f:400 23px/1.2 "Press Start 2P",monospace;--p:50% 90%}
+.mamporro img{image-rendering:pixelated}
+.wokamon{--c:#4a2a86;--t:#f4ecff;--n:#fff;--f:800 42px/1 Gabarito,sans-serif;--p:50% 78%}
+.wokamon .arte{aspect-ratio:1/1}
+.ronda{--c:#1d2a28;--t:#e9e4d4;--n:#f5efdf;--f:700 44px/1 "Cabin Sketch",cursive;box-shadow:inset 0 0 0 9px #6b4222}
+.ronda .banda{padding:0 26px 28px}
+.ronda .arte{aspect-ratio:auto;padding:28px 26px 18px}
+.carta{list-style:none;margin:0;padding:0;font:400 23px/1.32 "Cabin Sketch",cursive;color:#f1cf6b}
+
+.pie{background:var(--hondo);color:var(--lavanda);font-size:16px}
+.pie .ancho{padding-top:26px;padding-bottom:30px;display:grid;gap:14px}
+.pie p{max-width:62ch}
+.pie nav{display:flex;flex-wrap:wrap;gap:4px 24px}
+.pie nav a{color:var(--blanco);font-weight:700;min-height:44px;display:inline-flex;align-items:center;text-underline-offset:4px}
+
+@media(min-width:700px){
+  .cabeza{grid-template-columns:minmax(0,1fr) 340px;padding-top:44px;padding-bottom:44px}
+  h1,.lema,.elige{grid-column:1}
+  .lema{font-size:20px}
+  .elige{margin-top:24px;padding:0}
+  .elige p{min-height:1.5em}
+  .escena{grid-column:2;grid-row:1/4;height:300px}
+  .gorro{width:250px;right:20px}
+  .salida{width:204px;right:58px;bottom:98px}
+  .fuera .salida{transform:translateY(-34px) rotate(-6deg)}
+  .juegos{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+}
+@media(min-width:1000px){
+  .juegos{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;grid-template-areas:"a a b" "c c b" "d e e" "d f f"}
+  .barbahonda{grid-area:a}.wokamon{grid-area:b}.salon{grid-area:c}.ronda{grid-area:d}.ajolotes{grid-area:e}.mamporro{grid-area:f}
+  .arte{aspect-ratio:2.35}.wokamon .arte,.ronda .arte{aspect-ratio:auto}
+  .barbahonda{--f:700 58px/1 "Grenze Gotisch",serif}.salon,.ajolotes{--f:400 42px/1 "Racing Sans One",sans-serif}.ajolotes{--f:400 42px/1 "Lilita One",sans-serif}
+  .ronda{--f:700 56px/1 "Cabin Sketch",cursive}.wokamon{--f:800 52px/1 Gabarito,sans-serif}
+  .ronda .arte{display:flex;padding-top:34px;padding-bottom:26px}
+  .carta{flex:1;display:flex;flex-direction:column;justify-content:space-between;font-size:35px;line-height:1.1}
+  .banda{padding:20px 24px 22px}
+}
+@media(prefers-reduced-motion:reduce){.busca .gorro{animation:none}.fuera .salida{transition:none}}
+</style>
+</head>
+<body>
+<header class="ancho cabeza">
+  <h1>IstariJuegos</h1>
+  <p class="lema">Seis juegos hechos en casa. Se abren en el navegador, gratis y sin cuenta.</p>
+  <div class="elige">
+    <button type="button" id="elige">Que elija el sombrero</button>
+    <p id="dice" role="status"></p>
+  </div>
+  <div class="escena" id="escena" aria-hidden="true">
+    <div class="salida"><img id="foto" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div>
+    <div class="gorro"><svg viewBox="8 6 110 100"><defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#2f6bff"/><stop offset="1" stop-color="#9a4dff"/></linearGradient></defs><path d="M12 103C28 78 48 45 62 24 66 19 74 15 84 9L74 43 81 62 69 74 86 77 114 90Z" fill="url(#g)"/></svg></div>
+  </div>
+</header>
+
+<main class="ancho juegos">
+  <a class="juego barbahonda" href="/istarijuegos/barbahonda/">
+    <div class="arte"><img src="/istarijuegos/portadas/barbahonda.webp" alt="Salón de columnas de un reino enano, con estandartes y una hoguera"></div>
+    <div class="banda"><h2>Barbahonda</h2><p>Cava una mina, diseña sus salas y mata de envidia a los demás reinos enanos.</p><small>1 jugador. Puedes guardar varios reinos.</small></div>
+  </a>
+  <a class="juego wokamon" href="/istarijuegos/wokamon/">
+    <div class="arte"><img src="/istarijuegos/portadas/wokamon.webp" alt="Un búho morado y peludo que salta de alegría"></div>
+    <div class="banda"><h2>Wokamon</h2><p>Cría bichos con genes y carácter. Comen los pasos que das.</p><small>1 jugador. Pensado para el móvil.</small></div>
+  </a>
+  <a class="juego salon" href="/istarijuegos/gp-salon/">
+    <div class="arte"><img src="/istarijuegos/portadas/gp-salon.webp" alt="Coches de juguete en la salida de una carrera por el suelo de un salón"></div>
+    <div class="banda"><h2>Gran Premio del Salón</h2><p>Coches de juguete, F1 en miniatura y drones por una casa entera.</p><small>Solo o en una sala con más gente. Tarda un poco en cargar la primera vez.</small></div>
+  </a>
+  <a class="juego ronda" href="/istarijuegos/otra-ronda/">
+    <div class="arte"><ul class="carta"><li>El Impostor</li><li>El Espía</li><li>Lobos</li><li>La Bomba</li><li>Palabra prohibida</li><li>¿Quién soy?</li><li>Garabatos</li><li>En la onda</li><li>A ojo</li></ul></div>
+    <div class="banda"><h2>Otra ronda</h2><p>Nueve juegos para toda la mesa con un solo móvil. Sin dados ni cartas.</p><small>De 3 a 20 personas.</small></div>
+  </a>
+  <a class="juego ajolotes" href="/istarijuegos/ajolotes/">
+    <div class="arte"><img src="/istarijuegos/portadas/ajolotes.webp" alt="Un ajolote rosa que nada junto a su cueva"></div>
+    <div class="banda"><h2>Ajolotes al rescate</h2><p>Nada por los canales de Xochimilco, rescata ajolotes y quédate con sus poderes.</p><small>1 jugador, o 2 en el mismo teclado.</small></div>
+  </a>
+  <a class="juego mamporro" href="/istarijuegos/mamporro-87/">
+    <div class="arte"><img src="/istarijuegos/portadas/mamporro-87.png" alt="Pelea callejera en píxeles delante de una mercería"></div>
+    <div class="banda"><h2>Mamporro 87</h2><p>Te han robado el radiocasete del coche y el barrio entero lo va a pagar.</p><small>1 jugador, o 2 en el mismo teclado. Hay sangre a chorros: no es para peques.</small></div>
+  </a>
+</main>
+
+<footer class="pie"><div class="ancho">
+  <p>Las partidas se guardan en este navegador. Si borras sus datos o cambias de aparato, empiezas de cero.</p>
+  <nav><a href="/">Ir a Listopic</a><a href="/istari-core">Quién hace esto</a></nav>
+</div></footer>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id), escena = $('escena'), dice = $('dice'), boton = $('elige');
+  const juegos = [...document.querySelectorAll('.juego')].map((a) => ({ url: a.getAttribute('href'), nombre: a.querySelector('h2').textContent, foto: a.querySelector('img')?.src || '/istarijuegos/portadas/otra-ronda.webp' }));
+  let antes = -1, ocupado = false;
+  boton.addEventListener('click', () => {
+    if (ocupado) return;
+    ocupado = true;
+    let i;
+    do i = Math.floor(Math.random() * juegos.length); while (i === antes);
+    antes = i;
+    escena.classList.remove('fuera');
+    escena.classList.add('busca');
+    const img = $('foto');
+    img.src = juegos[i].foto;
+    setTimeout(() => {
+      escena.classList.remove('busca');
+      escena.classList.add('fuera');
+      const a = document.createElement('a');
+      a.href = juegos[i].url;
+      a.textContent = `Jugar a ${juegos[i].nombre}`;
+      dice.replaceChildren(a);
+      boton.textContent = 'Que saque otro';
+      ocupado = false;
+    }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 560);
+  });
+})();
+</script>
+</body>
+</html>

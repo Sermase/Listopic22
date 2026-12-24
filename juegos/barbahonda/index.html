@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Barbahonda</title>
+<link rel="stylesheet" href="../comun/fuentes.css">
+<meta name="claude:search" content="Barbahonda: juego de gestión y estrategia en 3D sobre un reino de enanos bajo la montaña. Excavas la mina, diseñas salas con columnas y bóvedas, repartes oficios, gestionas cada sala y las cuentas del reino, cuidas de familias, críos y cabras que se escapan, y paseas en primera persona como rey o reina picando y colocando cosas. Recuerda a Caesar, Dungeon Keeper y Age of Empires, sin batallas.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="css/juego.css">
+</head><body>
+<canvas id="lienzo"></canvas>
+<div id="burbujas" aria-hidden="true"></div>
+<div id="velo"></div>
+<div id="hud" hidden>
+  <header id="arriba">
+    <button id="btnReino" aria-label="Abrir el reino"><span id="escudo"></span><span class="nom"><b id="nReino"></b><small id="nSpl"></small></span></button>
+    <div id="mandos"><button id="btnAyuda" aria-label="Guía del juego"></button><button id="btnVel" aria-label="Velocidad"></button><button id="btnMenu" aria-label="Menú"></button></div>
+    <div id="recursos"></div>
+  </header>
+  <div id="avisos" role="status"></div>
+  <button id="encargo"></button>
+  <div id="lateral"><button id="btnSel" aria-label="Seleccionar una zona"></button><button id="btnGirar" aria-label="Girar la cámara"></button><button id="btnCine" aria-label="Recorrido de cine"></button><button id="btnFull" class="full" aria-label="Pantalla completa"></button></div>
+  <div id="barra" class="losa" hidden></div>
+  <nav id="dock"></nav>
+</div>
+<div id="paseo" hidden>
+  <div id="palanca"><i></i></div><div id="acciones"></div><div id="paseoTop"></div><div id="mira"></div><div id="abajo"><p id="pista"></p><div id="cinto"></div></div>
+</div>
+<section id="panel" hidden aria-live="off"></section>
+<div id="confirma" hidden></div>
+<div id="modal" hidden></div>
+<main id="portada">
+  <div id="titulo"><h1>Barbahonda</h1><p>Cava una mina. Levanta un reino. Da envidia.</p></div>
+  <div id="inicio"><p class="carga">Afilando los picos…</p></div>
+</main>
+<script type="module" src="js/main.js"></script>
+</body><script src="../comun/mas-juegos.js" data-en=".fila2"></script>
+</html>
