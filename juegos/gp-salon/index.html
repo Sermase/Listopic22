@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Gran Premio del Salón</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2a1d14">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="../comun/fuentes.css">
+<style>
+html,body{margin:0;height:100%;background:#15131c;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh}
+nav{flex:none;background:#2a1d14;color:#f0b323;font:700 15px Manrope,system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
+a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;color:inherit}
+a:focus-visible{outline:3px solid #fff8e8;outline-offset:-4px}
+iframe{flex:1;width:100%;border:0;display:block}
+@media (max-height:520px){nav{display:none}}
+</style>
+</head>
+<body>
+<nav><a href="/istarijuegos">Más juegos</a></nav>
+<!-- Vive en su propia web (Sermase/gp-salon). Aquí va enmarcado y no copiado: sus salas conectan con
+     desconocidos, y en otro origen no pueden tocar la sesión de Listopic. -->
+<iframe src="https://sermase.github.io/gp-salon/" title="Gran Premio del Salón" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope; magnetometer; clipboard-write; web-share; screen-wake-lock"></iframe>
+<script>
+const f=document.querySelector('iframe');f.addEventListener('load',()=>f.focus());
+addEventListener('focus',()=>setTimeout(()=>f.focus()));
+</script>
+</body>
+</html>

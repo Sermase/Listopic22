@@ -15,6 +15,10 @@
     ],
     "rewrites": [
       {
+        "source": "/istarijuegos",
+        "destination": "/istarijuegos.html"
+      },
+      {
         "source": "/sitemap.xml",
         "function": {
           "functionId": "ssrMeta",
@@ -84,6 +88,15 @@
           {
             "key": "Cache-Control",
             "value": "public, max-age=604800"
+          }
+        ]
+      },
+      {
+        "source": "/istarijuegos/**/*.@(js|css)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
           }
         ]
       },

@@ -50,6 +50,8 @@ jobs:
       - name: No se publican source maps
         run: find dist -name '*.map' -print -delete
         working-directory: frontend
+      - name: Añadir IstariJuegos (listopic.es/istarijuegos)
+        run: bash tools/istarijuegos/montar.sh
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}

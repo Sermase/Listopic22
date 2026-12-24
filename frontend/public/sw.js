@@ -41,6 +41,9 @@ self.addEventListener('fetch', (event) => {
   // Let the dev server handle requests directly to avoid stale cached assets.
   if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return;
 
+  // Los juegos son una web aparte: ni se guardan en esta caché ni caen al index de Listopic.
+  if (url.pathname.startsWith('/istarijuegos')) return;
+
   // Skip Firebase Auth reserved paths
   if (url.pathname.startsWith('/__/auth/')) return;
 

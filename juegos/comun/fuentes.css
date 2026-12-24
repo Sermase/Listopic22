@@ -1,0 +1,25 @@
+/* Fuentes de los juegos (SIL OFL, de @fontsource, subconjunto latino). El navegador solo baja las que usa cada página. */
+@font-face{font-family:'Lilita One';font-style:normal;font-weight:400;font-display:swap;src:url(fuentes/lilita-one-400.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-style:normal;font-weight:600;font-display:swap;src:url(fuentes/nunito-600.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-style:normal;font-weight:800;font-display:swap;src:url(fuentes/nunito-800.woff2) format('woff2')}
+@font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:swap;src:url(fuentes/press-start-2p-400.woff2) format('woff2')}
+@font-face{font-family:'Rubik Wet Paint';font-style:normal;font-weight:400;font-display:swap;src:url(fuentes/rubik-wet-paint-400.woff2) format('woff2')}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:500;font-display:swap;src:url(fuentes/rubik-500.woff2) format('woff2')}
+@font-face{font-family:'Rubik';font-style:normal;font-weight:800;font-display:swap;src:url(fuentes/rubik-800.woff2) format('woff2')}
+@font-face{font-family:'Big Shoulders Stencil Display';font-style:normal;font-weight:600;font-display:swap;src:url(fuentes/big-shoulders-stencil-display-600.woff2) format('woff2')}
+@font-face{font-family:'Big Shoulders Stencil Display';font-style:normal;font-weight:800;font-display:swap;src:url(fuentes/big-shoulders-stencil-display-800.woff2) format('woff2')}
+@font-face{font-family:'Big Shoulders Stencil Display';font-style:normal;font-weight:900;font-display:swap;src:url(fuentes/big-shoulders-stencil-display-900.woff2) format('woff2')}
+@font-face{font-family:'Courier Prime';font-style:normal;font-weight:400;font-display:swap;src:url(fuentes/courier-prime-400.woff2) format('woff2')}
+@font-face{font-family:'Courier Prime';font-style:normal;font-weight:700;font-display:swap;src:url(fuentes/courier-prime-700.woff2) format('woff2')}
+@font-face{font-family:'Special Elite';font-style:normal;font-weight:400;font-display:swap;src:url(fuentes/special-elite-400.woff2) format('woff2')}
+@font-face{font-family:'Cabin Sketch';font-style:normal;font-weight:400;font-display:swap;src:url(fuentes/cabin-sketch-400.woff2) format('woff2')}
+@font-face{font-family:'Cabin Sketch';font-style:normal;font-weight:700;font-display:swap;src:url(fuentes/cabin-sketch-700.woff2) format('woff2')}
+@font-face{font-family:'Grenze Gotisch';font-style:normal;font-weight:500;font-display:swap;src:url(fuentes/grenze-gotisch-500.woff2) format('woff2')}
+@font-face{font-family:'Grenze Gotisch';font-style:normal;font-weight:700;font-display:swap;src:url(fuentes/grenze-gotisch-700.woff2) format('woff2')}
+@font-face{font-family:'Grenze';font-style:normal;font-weight:400;font-display:swap;src:url(fuentes/grenze-400.woff2) format('woff2')}
+@font-face{font-family:'Grenze';font-style:normal;font-weight:600;font-display:swap;src:url(fuentes/grenze-600.woff2) format('woff2')}
+@font-face{font-family:'Grenze';font-style:normal;font-weight:700;font-display:swap;src:url(fuentes/grenze-700.woff2) format('woff2')}
+@font-face{font-family:'Grenze';font-style:italic;font-weight:400;font-display:swap;src:url(fuentes/grenze-400i.woff2) format('woff2')}
+@font-face{font-family:'Racing Sans One';font-weight:400;font-display:swap;src:url(fuentes/racing-sans-one-400.woff2) format('woff2')}
+@font-face{font-family:'Manrope';font-weight:200 800;font-display:swap;src:url(fuentes/manrope.woff2) format('woff2')}
+@font-face{font-family:'Gabarito';font-weight:400 900;font-display:swap;src:url(fuentes/gabarito.woff2) format('woff2')}

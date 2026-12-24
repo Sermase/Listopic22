@@ -129,6 +129,26 @@ export const IstariCorePage: React.FC = () => {
                             <ExternalLink className="w-4 h-4 text-gray-600 group-hover:text-[var(--lt-accent)] transition-colors shrink-0" />
                         </Link>
 
+                        {/* IstariJuegos: web estática aparte (carpeta `juegos/`), solo en Hosting. Enlace absoluto
+                            porque la app de Android no la lleva dentro. */}
+                        <a
+                            href="https://listopic.es/istarijuegos"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center justify-between group hover:opacity-80 transition-opacity pt-4 border-t border-white/5"
+                        >
+                            <div className="flex items-center gap-4">
+                                <div className="relative w-12 h-12 rounded-2xl overflow-hidden shadow-lg shrink-0 bg-[var(--lt-bg-deep)]">
+                                    <img src="/images/istarijuegos-icon.svg" alt="" className="w-full h-full object-cover" />
+                                </div>
+                                <div>
+                                    <p className="text-sm font-bold text-white">IstariJuegos</p>
+                                    <p className="text-xs text-gray-500">Seis juegos para el navegador, sin cuenta</p>
+                                </div>
+                            </div>
+                            <ExternalLink className="w-4 h-4 text-gray-600 group-hover:text-[var(--lt-accent)] transition-colors shrink-0" />
+                        </a>
+
                         {/* Pachote: app aparte (su propio hosting) sobre el Firebase de Listopic. Aquí solo se enlaza.
                             De momento, visible solo con el laboratorio activado (beta). */}
                         {isLabAppVisible(config, 'pachote') && (
