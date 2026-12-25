@@ -12,7 +12,7 @@ import { ARMAS, BLOQUES, RECIPES } from './data.js';
 import { bestias, armasGeo } from './bestias.js';
 import { sueltas } from './modelos_valle.js';
 import { Bq, cubos, suelta } from './bloques.js';
-import { MON, monstruosTick, alarma } from './monstruos.js';
+import { MON, monstruosTick, virotes, alarma } from './monstruos.js';
 import { VEC, comarcaInit, comarcaTick, comarcaSeg, comarcaDia, SUC } from './comarca.js';
 import { camino, largo, ARB } from './valle.js';
 import { makeBuilder } from './build.js';
@@ -285,7 +285,7 @@ function extras(dr, dt) {
 // ---------- Bucle ----------
 const ESC = [, [1, .92, .85], [1.15, 1.2, 1.3], [.75, 1.4, 1.5]]; const HOJ = [[.16, .27, .06], [.075, .19, .035], [.5, .2, .035], [.42, .47, .54]]; let saluT = 3, hudT = 0, ft = 0, fn = 0, slow = 0; const lerpC = (u, r, g, b, k) => { u.value.r = lerp(u.value.r, r, k); u.value.g = lerp(u.value.g, g, k); u.value.b = lerp(u.value.b, b, k); };
 app.frame = (dt, now) => {
-  U.uTime.value += dt; if (G.bat) G.batTick(dt); else G.update(dt); let inside = 1; const cam = R.cam;
+  U.uTime.value += dt; if (G.bat) { const q = G.bat; G.batTick(dt); if (q.sp && !q.auto && !G.busy) virotes(Math.min(dt * q.sp, .3)); } else G.update(dt); let inside = 1; const cam = R.cam;
   if (mode === 'juego') { if (app.cine) { const c = app.cine; if (c.i >= 0 && c.L[c.i]) { c.t += dt; const du = 7.5; camRoom(c.L[c.i], Math.min(1, c.t / du), cam); if (c.t > du && !c.sw) { c.sw = 1; fade(() => { c.sw = 0; if (app.cine === c) nextShot(); }); } } } else if (app.walking) { Walk.update(dt, cam); { const f = wfov() * (1 - .42 * Lu.zoom) + (Lu.esq > 0 ? 5 : 0); if (Math.abs(cam.fov - f) > .1) { cam.fov = f; cam.updateProjectionMatrix(); } } DR.kingArm = G.S.rey.coraza || 0; app.manos(); walkUI(); belt(); saluT -= dt; if (saluT < 0 && !UI.panel) { saluT = 5 + Math.random() * 6; const L = G.S.dw.filter(d => d.role !== 'crio' && Math.hypot(d.x - G.K.x, d.z - G.K.z) < 5 && !(d.task && d.task.k === 'sleep')); if (L.length) { const d = pick(L); G.say(d, pick(d.mood < 35 ? SAY.reyMal : Math.random() < .6 ? SAY.rey : SAY[d.role] || SAY.libre), 4); } } } else { const K = Walk.keys; if ($('modal').hidden) { const s = C.d * dt * .9, c = Math.cos(C.yaw), q = Math.sin(C.yaw), a = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), b = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0); if (a || b) { C.fol = null; C.tx += (a * c + b * q) * s; C.tz += (-a * q + b * c) * s; } if (K.q) C.tyaw += dt * 1.6; if (K.e) C.tyaw -= dt * 1.6; } camGest(dt); } }
   else if (mode === 'portada') { tcam += dt; const k = (tcam * .022) % 2, e = k > 1 ? 2 - k : k; const a = smooth(0, 1, e); cam.position.set(63 + Math.sin(tcam * .11) * 3.4, lerp(2.2, 3.6, a), lerp(106, 88, a)); cam.lookAt(63 + Math.sin(tcam * .07) * 1.5, lerp(5.2, 4.2, a), lerp(82, 60, a)); }
   else if (mode === 'crear') { app.creating(); const p = R.w < 820 && R.h > R.w; cam.position.set(63 + (p ? 0 : 1.15) + Math.sin(U.uTime.value * .3) * .3, 1.75, 106.4 + (p ? .5 : 0)); cam.lookAt(63 + (p ? 0 : 1.15), p ? .35 : 1.05, 102.5); }
