@@ -7,11 +7,11 @@ const zero = new THREE.Vector3();
 export const U = {
   uLight: { value: null }, uDir: { value: null }, uTime: { value: 0 }, uWalk: { value: 0 }, uAmbLo: { value: new THREE.Color(.05, .06, .09) }, uAmbHi: { value: new THREE.Color(.16, .2, .27) },
   uSunCol: { value: new THREE.Color(1, .9, .75) }, uSunDir: { value: new THREE.Vector3(.35, .6, .7).normalize() }, uFogCol: { value: new THREE.Color(.01, .013, .02) }, uSkyFog: { value: new THREE.Color(.4, .5, .6) }, uFog: { value: new THREE.Vector2(.012, .0) },
-  uTorch: { value: new THREE.Vector4(0, 0, 0, 0) }, uColA: { value: new THREE.Color('#8b1e2d') }, uColB: { value: new THREE.Color('#e8c468') }, uGain: { value: 1 }, uDirect: { value: 0 }, uCrest: { value: null }, uGreen: { value: 0 },
+  uTorch: { value: new THREE.Vector4(0, 0, 0, 0) }, uColA: { value: new THREE.Color('#8b1e2d') }, uColB: { value: new THREE.Color('#e8c468') }, uGain: { value: 1 }, uDirect: { value: 0 }, uCrest: { value: null }, uGreen: { value: 0 }, uOto: { value: 0 }, uFoco: { value: new THREE.Vector4(0, 0, 1, 1) }, uFocoK: { value: 0 }, uNoche: { value: 0 }, uHoja: { value: new THREE.Color(.1, .2, .04) }, uEL: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, -99, 0, 0)) },
 };
 
 export const GL_COMMON = /* glsl */`
-uniform sampler2D uLight,uDir; uniform float uTime,uWalk,uGain,uDirect; uniform vec3 uAmbLo,uAmbHi,uSunCol,uSunDir,uFogCol,uSkyFog; uniform vec2 uFog; uniform vec4 uTorch;
+uniform sampler2D uLight,uDir; uniform float uTime,uWalk,uGain,uDirect; uniform vec3 uAmbLo,uAmbHi,uSunCol,uSunDir,uFogCol,uSkyFog; uniform vec2 uFog; uniform vec4 uTorch; uniform vec4 uEL[5]; uniform vec4 uFoco; uniform float uFocoK;
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 outc(vec3 c){ if(uDirect<.5) return c; c=aces(c*.95); return pow(c,vec3(1./2.2)); }
 float inside(vec2 uv){ vec2 s=step(vec2(0.),uv)*step(uv,vec2(1.)); return s.x*s.y; }
@@ -38,6 +38,7 @@ vec3 shade(vec3 P,vec3 Nn,vec3 V,vec3 alb,float metal,float rough,float ao,vec3 
 #ifdef DWARF
   tor=mix(tor,vec3(dot(tor,vec3(.36,.5,.14))),.34);
 #endif
+  if(ext>.3){ vec3 fa=vec3(0.); for(int i=0;i<5;i++){ vec4 q=uEL[i]; vec3 lv=q.xyz-P; float l2=dot(lv,lv); fa+=vec3(1.,.55,.22)*q.w*(max(0.,dot(Nn,lv*inversesqrt(l2+.01)))*.75+.25)*max(0.,1.-l2*.0065)/(1.+l2*.09); } tor+=fa*flick*ext; }
   float dif=1.-metal*.82; vec3 col=alb*dif*(irr+amb+sun+tor);
   vec3 F0=mix(vec3(.045),alb,metal); float g=1.-rough; float fr=pow(1.-max(0.,dot(Nn,V)),5.); vec3 F=F0+(1.-F0)*fr*g*.7; float pw=mix(6.,140.,g*g);
   col+=(Lc*pow(max(0.,dot(Nn,normalize(ld+V))),pw)*(1.+g*3.)*conc+sun*pow(max(0.,dot(Nn,normalize(uSunDir+V))),pw)*2.*g+tor*pow(max(0.,dot(Nn,normalize(tl+V))),pw)*2.*g)*F;
@@ -46,18 +47,18 @@ vec3 shade(vec3 P,vec3 Nn,vec3 V,vec3 alb,float metal,float rough,float ao,vec3 
   col+=emi;
   return col;
 }
-vec3 fogit(vec3 c,vec3 P,vec3 cam){ float d=length(P-cam); float ext=smoothstep(${W}.-2.,${W}.+6.,min(P.z,mix(P.z,cam.z,.35)));
+vec3 fogit(vec3 c,vec3 P,vec3 cam){ if(uFocoK>.01){ vec2 q=max(uFoco.xy-P.xz,P.xz-uFoco.zw); c*=1.-.66*uFocoK*smoothstep(.15,2.6,max(q.x,q.y)); } float d=length(P-cam); float ext=smoothstep(${W}.-2.,${W}.+6.,min(P.z,mix(P.z,cam.z,.35)));
 #ifdef EXT
  ext=1.;
 #endif
  float f=1.-exp(-d*uFog.x*mix(1.,.45,ext)); vec2 uv=P.xz/${W}.; vec3 gl=texture2D(uLight,uv).rgb*inside(uv)*.1*uGain; return mix(c,mix(uFogCol+gl*uWalk,uSkyFog,ext),f); }
 `;
 
-function mk(vs, fs, o = {}) { const u = {}; for (const k in U) u[k] = U[k]; Object.assign(u, o.uniforms || {}); const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, ...o.params }); if (o.defines) m.defines = o.defines; return m; }
+export function mk(vs, fs, o = {}) { const u = {}; for (const k in U) u[k] = U[k]; Object.assign(u, o.uniforms || {}); const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, ...o.params }); if (o.defines) m.defines = o.defines; return m; }
 
 // --- Material de objetos: color por vértice, metal, brillo y tintes ---
 const VS_PROP = /* glsl */`
-attribute vec4 aMat; varying vec3 vP,vN,vC; varying vec4 vM; uniform vec3 uColA,uColB; uniform float uTime,uGreen;
+attribute vec4 aMat; varying vec3 vP,vN,vC; varying vec4 vM; uniform vec3 uColA,uColB; uniform float uTime,uGreen; uniform vec3 uHoja;
 #ifdef DWARF
 varying vec3 vL;
 #endif
@@ -75,14 +76,14 @@ void main(){ vec3 p=position; mat4 im=mat4(1.);
 #ifdef USE_INSTANCING_COLOR
  ic=instanceColor;
 #endif
- if(aMat.w>4.5) c=mix(c,vec3(.045,.13,.04)*(.8+.5*fract(aMat.w*7.3+p.y*3.)),uGreen); else if(aMat.w>3.5) c=ic; else if(aMat.w>2.5) c*=ic; else if(aMat.w>1.5) c*=uColB; else if(aMat.w>.5) c*=uColA;
+ if(aMat.w>7.5) c*=uHoja*(.86+.28*fract(im[3].x*.37+im[3].z*.71)); else if(aMat.w>6.5) c=mix(mix(vec3(.55,.61,.71),c,.12),c,smoothstep(.12,.5,uGreen+(fract(p.x*1.7+p.z*2.3)-.5)*.2)); else if(aMat.w>5.5) c=c; else if(aMat.w>4.5) c=mix(c,vec3(.045,.13,.04)*(.8+.5*fract(aMat.w*7.3+p.y*3.)),uGreen); else if(aMat.w>3.5) c=ic; else if(aMat.w>2.5) c*=ic; else if(aMat.w>1.5) c*=uColB; else if(aMat.w>.5) c*=uColA;
 #ifdef CLOTH
  vUv2=uv; float s=(1.-uv.y); vec4 w0=im*vec4(0.,0.,0.,1.); p.z+=sin(uTime*1.7+w0.x*1.3+w0.z+uv.x*3.+uv.y*4.)*.07*s; p.x+=sin(uTime*1.1+w0.z*2.)*.03*s;
 #endif
  vec4 wp=modelMatrix*im*vec4(p,1.); vP=wp.xyz; vN=normalize(mat3(modelMatrix)*mat3(im)*normal/ vec3(dot(im[0].xyz,im[0].xyz))); vC=c; vM=aMat; gl_Position=projectionMatrix*viewMatrix*wp; }`;
 const FS_PROP = GL_COMMON + /* glsl */`
 float hh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);} float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
-varying vec3 vP,vN,vC; varying vec4 vM; uniform vec3 uColA;
+varying vec3 vP,vN,vC; varying vec4 vM; uniform vec3 uColA; uniform float uNoche;
 #ifdef DWARF
 varying vec3 vL;
 #endif
@@ -109,7 +110,7 @@ void main(){ vec3 Nn=normalize(vN); vec3 V=normalize(cameraPosition-vP); vec3 c=
  if(vM.y>.78&&vM.x<.1&&vM.z<.3){ float g1=n3(vP*2.3),g2=n3(vP*9.); c*=.74+.34*g1+.2*g2; Nn=normalize(Nn+(vec3(g2,n3(vP*9.+7.),n3(vP*9.+13.))-.5)*.28); }
 #endif
 
- float e=vM.z; vec3 em=c*e*(e>1.?.62+.08*sin(uTime*9.+vP.x*3.):1.); vec3 col=shade(vP,Nn,V,c,vM.x,vM.y,1.,em);
+ float e=vM.z; if(vM.w>5.5&&vM.w<6.5){ e*=uNoche; c=mix(vec3(.05,.07,.1),c,uNoche*.9+.1); } vec3 em=c*e*(e>1.?.62+.08*sin(uTime*9.+vP.x*3.):1.); vec3 col=shade(vP,Nn,V,c,vM.x,vM.y,1.,em);
 #ifdef DWARF
  { float ri=pow(1.-max(0.,dot(Nn,V)),3.); vec2 lu=vP.xz/${W}.; vec3 la=min(texture2D(uLight,lu).rgb*inside(lu)*uGain,vec3(1.3))+uSkyFog*step(${W}.,vP.z)*.6; col+=(c*.8+.12)*la*ri*.42; col+=c*vec3(.34,.09,.04)*la*sk*.55; }
 #endif
@@ -144,7 +145,7 @@ void main(){ float t=uTime*1.5+vK; vec2 p=vU; float n=vn(vec2(p.x*2.2+vK,p.y*2.6
 // --- Agua, lava y niebla de la grieta ---
 const VS_W = `varying vec3 vP; attribute vec3 color; varying vec3 vC; void main(){ vC=color; vec4 wp=modelMatrix*vec4(position,1.); vP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`;
 const NOISE = `float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);} float fb(vec2 p){return vn(p)*.55+vn(p*2.1+3.)*.28+vn(p*4.3+7.)*.17;}`;
-export const matWater = mk(VS_W, GL_COMMON + NOISE + `varying vec3 vP; varying vec3 vC; void main(){ vec2 p=vP.xz; float t=uTime*.35; float a=fb(p*.9+vec2(t,t*.6)),b=fb(p*.9+vec2(-t*.7,t)); vec3 n=normalize(vec3((a-.5)*.55,1.,(b-.5)*.55)); vec3 V=normalize(cameraPosition-vP); float c=pow(1.-abs(fb(p*1.6+t)-fb(p*1.6-t+9.)),9.); vec3 col=shade(vP,n,V,mix(vec3(.01,.07,.1),vec3(.03,.2,.24),vC.r),0.,.06,1.,vec3(.05,.22,.26)*(.12+c*.32)*(.4+.6*vC.r)); gl_FragColor=vec4(outc(fogit(col,vP,cameraPosition)),1.); }`);
+export const matWater = mk(VS_W, GL_COMMON + NOISE + `varying vec3 vP; varying vec3 vC; uniform float uGreen; void main(){ if(vP.z>${W}.+1.){ vec2 p=vP.xz; float t=uTime*.4; float a=fb(p*.55+vec2(t*.8,t*.5)),b=fb(p*.55+vec2(-t*.6,t*.7)),d=length(cameraPosition-vP),ca=exp(-d*.02); vec3 n=normalize(vec3((a-.5)*.42*ca,1.,(b-.5)*.42*ca)),V=normalize(cameraPosition-vP); float hi=(1.-smoothstep(.02,.3,uGreen)); float cr=smoothstep(.03,.0,abs(fb(p*.35)-.5))*.5; n=normalize(mix(n,vec3(0.,1.,0.),hi*.92)); float fr=.04+.96*pow(1.-max(0.,dot(n,V)),4.); vec3 R=reflect(-V,n); vec3 ci=uSkyFog*(1.15-.55*clamp(R.y,0.,1.)); vec3 fo=mix(vec3(.012,.05,.06),vec3(.03,.11,.12),fb(p*.08)); vec3 base=mix(fo,vec3(.42,.52,.6)*(.75+.3*fb(p*.8))+cr,hi*.85); vec3 c=base*(uSkyFog*.75+uSunCol*max(0.,uSunDir.y)*.8)*(1.-fr*.7)+ci*fr*mix(.95,.5,hi)+uSunCol*pow(max(0.,dot(R,uSunDir)),220.)*2.2; gl_FragColor=vec4(outc(fogit(c,vP,cameraPosition)),1.); return; } vec2 p=vP.xz; float t=uTime*.35; float a=fb(p*.9+vec2(t,t*.6)),b=fb(p*.9+vec2(-t*.7,t)); vec3 n=normalize(vec3((a-.5)*.55,1.,(b-.5)*.55)); vec3 V=normalize(cameraPosition-vP); float c=pow(1.-abs(fb(p*1.6+t)-fb(p*1.6-t+9.)),9.); vec3 col=shade(vP,n,V,mix(vec3(.01,.07,.1),vec3(.03,.2,.24),vC.r),0.,.06,1.,vec3(.05,.22,.26)*(.12+c*.32)*(.4+.6*vC.r)); gl_FragColor=vec4(outc(fogit(col,vP,cameraPosition)),1.); }`);
 export const matLava = mk(VS_W, GL_COMMON + NOISE + `varying vec3 vP; varying vec3 vC; void main(){ vec2 p=vP.xz*.55; float t=uTime*.07; vec2 q=vec2(fb(p+t),fb(p+vec2(5.2,1.3)-t)); float f=fb(p*1.6+q*2.2+t); float cr=smoothstep(.62,.42,f); vec3 hot=mix(vec3(1.9,.34,.03),vec3(3.2,1.35,.25),smoothstep(.42,.25,f)); vec3 col=mix(vec3(.05,.022,.018),hot,cr); gl_FragColor=vec4(outc(fogit(col,vP,cameraPosition)),1.); }`);
 
 // --- Sombra de contacto y vista previa ---
