@@ -4,12 +4,12 @@ import { Geo } from './geo.js';
 import { GLYPH } from './materials.js';
 
 const ST = '#9a968e', SD = '#6f6c67', WD = '#6e4a2b', WL = '#8f6538', WK = '#46301d', FE = '#8a919a', FD = '#4d525a', AU = '#e3a42c', LE = '#4a2f1d', WH = '#e8dfcc';
-const L = {}; const def = (n, f) => { L[n] = f; };
+const L = {}; export const def = (n, f) => { L[n] = f; };
 const S = g => g.mat('#ffffff', 0, .82, 0, 3); // piedra con color de instancia
 const MT = g => g.mat('#ffffff', 1, .3, 0, 4); // metal con color de instancia
 const FM = (g, c = '#c08a35') => g.mat(c, 1, .32);
 export const FLAMES = {}; let cur = '';
-const flame = (g, x, y, z, s = 1) => { (FLAMES[cur] = FLAMES[cur] || []).push([x, y, z, s]); return g; };
+export const flame = (g, x, y, z, s = 1) => { (FLAMES[cur] = FLAMES[cur] || []).push([x, y, z, s]); return g; };
 
 // Columnas: base (0-0,9), fuste (0-1, se estira), capitel (0-1,3), anillo
 def('col_base0', g => { S(g).box(1.5, .25, 1.5, .04).at(0, .25, 0).box(1.3, .25, 1.3, .06).at(0, .5, 0).box(1.12, .4, 1.12, .12); });
@@ -119,7 +119,7 @@ def('pino', g => { g.mat('#3a2a1e').cyl(.16, 1.2, 6, .1); for (let i = 0; i < 5;
 def('penasco', g => { g.mat('#6f747a').lathe([[1.0, 0], [1.15, .5], [.7, 1.2], [0, 1.4]], 6, true); g.mat('#e4ecf1', 0, .7).at(.03, .06, 0).lathe([[.95, .85], [.68, 1.2], [0, 1.42]], 6, true); });
 
 // Estatuas a partir de las piezas de enano
-function statue(parts, o) { // o: beard,hair,hat,torso,arm,tool,pose,color,metal
+export function statue(parts, o) { // o: beard,hair,hat,torso,arm,tool,pose,color,metal
   const g = new Geo(), c = o.metal ? [1, 1, 1] : [1, 1, 1], put = (n, x, y, z, a = 0, b = 0, r = 0, s = 1) => { const q = parts[n]; if (!q) return; g.at(x, y, z, a, b, r, s); const st = g.c.length / 3; g.add(q); for (let i = st; i < g.c.length / 3; i++) { const ae = i * 4, l = (g.c[i * 3] + g.c[i * 3 + 1] + g.c[i * 3 + 2]) / 3, gold = g.a[ae] > .9 && g.c[i * 3] > g.c[i * 3 + 2] * 2; const k = .62 + l * .4; g.c[i * 3] = c[0] * k; g.c[i * 3 + 1] = c[1] * k; g.c[i * 3 + 2] = c[2] * k; g.a[ae] = o.metal ? 1 : 0; g.a[ae + 1] = o.metal ? .3 : .8; g.a[ae + 2] = 0; g.a[ae + 3] = 3; } };
   put('leg', -.15, .46, 0); put('leg', .15, .46, 0); put('torso_' + o.torso, 0, .52, 0); put(o.f ? 'headF' : 'headM', 0, 1.06, .02); put('beard' + o.beard, 0, 1.06, .02); if (o.f) { put('cejaRf', .085, 1.385, .21); put('cejaLf', -.085, 1.385, .21); } else { put('cejaR', .085, 1.388, .213, 0, 0, .25); put('cejaL', -.085, 1.388, .213, 0, 0, -.25); } if (o.hair) put('hair' + o.hair, 0, 1.06, .02); if (o.hat) put('hat_' + o.hat, 0, 1.06, .02);
   if (o.pose === 'arriba') { for (const q of ['armR_' + o.arm, 'handR']) put(q, .3, 1.02, 0, 0, 0, 2.7); for (const q of ['armL_' + o.arm, 'handL']) put(q, -.3, 1.02, 0, 0, 0, -2.7); }

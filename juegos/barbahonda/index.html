@@ -2,12 +2,14 @@
 <html lang="es"><head><meta charset="utf-8">
 <title>Barbahonda</title>
 <link rel="stylesheet" href="../comun/fuentes.css">
-<meta name="claude:search" content="Barbahonda: juego de gestión y estrategia en 3D sobre un reino de enanos bajo la montaña. Excavas la mina, diseñas salas con columnas y bóvedas, repartes oficios, gestionas cada sala y las cuentas del reino, cuidas de familias, críos y cabras que se escapan, y paseas en primera persona como rey o reina picando y colocando cosas. Recuerda a Caesar, Dungeon Keeper y Age of Empires, sin batallas.">
+<meta name="claude:search" content="Barbahonda: juego de gestión y estrategia en 3D sobre un reino de enanos bajo la montaña. Excavas la mina, diseñas salas con columnas y bóvedas, repartes oficios, gestionas cada sala y las cuentas del reino, cuidas de familias, críos y cabras que se escapan, comercias con los pueblos de un valle abierto, resistes sucesos buenos y malos, y paseas en primera persona como rey o reina: picas, talas, construyes con bloques y peleas con lobos y trasgos. Sales de aventuras hablando con vecinos, magos y ermitaños, cazas monstruos por fama, montas en poni, usas espada, escudo, armadura, pociones y reliquias, te casas, tienes herederos y diriges batallas con escuadras. Recuerda a Caesar, Dungeon Keeper, Age of Empires y Minecraft.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="css/juego.css">
+<link rel="modulepreload" href="js/audio.js"><link rel="modulepreload" href="js/aventuras.js"><link rel="modulepreload" href="js/batalla.js"><link rel="modulepreload" href="js/bestias.js"><link rel="modulepreload" href="js/bloques.js"><link rel="modulepreload" href="js/build.js"><link rel="modulepreload" href="js/comarca.js"><link rel="modulepreload" href="js/data.js"><link rel="modulepreload" href="js/dwarves.js"><link rel="modulepreload" href="js/ejercito.js"><link rel="modulepreload" href="js/estado.js"><link rel="modulepreload" href="js/familia.js"><link rel="modulepreload" href="js/fauna.js"><link rel="modulepreload" href="js/geo.js"><link rel="modulepreload" href="js/heraldry.js"><link rel="modulepreload" href="js/icons.js"><link rel="modulepreload" href="js/king.js"><link rel="modulepreload" href="js/light.js"><link rel="modulepreload" href="js/linaje.js"><link rel="modulepreload" href="js/lucha.js"><link rel="modulepreload" href="js/magia.js"><link rel="modulepreload" href="js/materials.js"><link rel="modulepreload" href="js/modelos_parajes.js"><link rel="modulepreload" href="js/modelos_valle.js"><link rel="modulepreload" href="js/models.js"><link rel="modulepreload" href="js/monstruos.js"><link rel="modulepreload" href="js/personas.js"><link rel="modulepreload" href="js/ponis.js"><link rel="modulepreload" href="js/pueblos.js"><link rel="modulepreload" href="js/render.js"><link rel="modulepreload" href="js/save.js"><link rel="modulepreload" href="js/sculpts.js"><link rel="modulepreload" href="js/sim.js"><link rel="modulepreload" href="js/sucesos.js"><link rel="modulepreload" href="js/ui.js"><link rel="modulepreload" href="js/ui2.js"><link rel="modulepreload" href="js/ui_av.js"><link rel="modulepreload" href="js/ui_bat.js"><link rel="modulepreload" href="js/util.js"><link rel="modulepreload" href="js/valle.js"><link rel="modulepreload" href="js/world.js"><link rel="modulepreload" href="js/lib/three.module.min.js">
 </head><body>
 <canvas id="lienzo"></canvas>
 <div id="burbujas" aria-hidden="true"></div>
+<div id="golpe"></div>
 <div id="velo"></div>
 <div id="hud" hidden>
   <header id="arriba">
@@ -16,21 +18,23 @@
     <div id="recursos"></div>
   </header>
   <div id="avisos" role="status"></div>
+  <div id="sucesos" aria-live="polite"></div>
   <button id="encargo"></button>
   <div id="lateral"><button id="btnSel" aria-label="Seleccionar una zona"></button><button id="btnGirar" aria-label="Girar la cámara"></button><button id="btnCine" aria-label="Recorrido de cine"></button><button id="btnFull" class="full" aria-label="Pantalla completa"></button></div>
   <div id="barra" class="losa" hidden></div>
   <nav id="dock"></nav>
 </div>
 <div id="paseo" hidden>
-  <div id="palanca"><i></i></div><div id="acciones"></div><div id="paseoTop"></div><div id="mira"></div><div id="abajo"><p id="pista"></p><div id="cinto"></div></div>
+  <div id="palanca"><i></i></div><div id="acciones"></div><div id="paseoTop"></div><div id="mira"></div><button id="saltar" aria-label="Saltar"></button><button id="cubrir" class="redo" aria-label="Cubrirse" hidden></button><button id="esquiva" class="redo" aria-label="Esquivar" hidden></button><button id="reliquia" class="redo" aria-label="Usar la reliquia" hidden></button><div id="flota"></div><div id="guia" hidden><i>▲</i><p></p></div><div id="abajo"><p id="pista"></p><div id="vida" hidden></div><div id="cinto"></div></div>
 </div>
 <section id="panel" hidden aria-live="off"></section>
 <div id="confirma" hidden></div>
 <div id="modal" hidden></div>
 <main id="portada">
   <div id="titulo"><h1>Barbahonda</h1><p>Cava una mina. Levanta un reino. Da envidia.</p></div>
-  <div id="inicio"><p class="carga">Afilando los picos…</p></div>
+  <div id="inicio"><div class="carga" role="status"><p>Afilando los picos…</p><div class="vena"><i></i></div></div></div>
 </main>
-<script type="module" src="js/main.js"></script>
+<script>window.sinCarga = () => { const p = document.querySelector('.carga p'), v = document.querySelector('.carga .vena'); if (p) p.textContent = 'El juego no ha terminado de cargar. Recarga la página.'; if (v) v.hidden = true; };</script>
+<script type="module" src="js/main.js" onerror="sinCarga()"></script>
 </body><script src="../comun/mas-juegos.js" data-en=".fila2"></script>
 </html>

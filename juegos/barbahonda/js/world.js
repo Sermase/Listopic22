@@ -84,7 +84,7 @@ export function findPath(M, x0, z0, x1, z1) {
   while (heap.length && guard++ < 9000) {
     const c = pop(); if (c === e) { const out = []; for (let k = e; k !== s; k = P[k]) out.push(k); return out.reverse(); }
     if (done[c]) continue; done[c] = 1; const x = c % N, z = c / N | 0;
-    for (const [a, b, w] of D8) { const nx = x + a, nz = z + b; if (!walkable(M, nx, nz)) continue; if (a && b && (!walkable(M, x + a, z) || !walkable(M, x, z + b))) continue; const j = idx(nx, nz), g = G[c] + w + (M.solid && M.solid[j] ? 14 : 0); if (S[j] !== stamp || g < G[j]) { S[j] = stamp; G[j] = g; P[j] = c; hk[j] = g + Math.hypot(nx - x1, nz - z1); push(j); } }
+    for (const [a, b, w] of D8) { const nx = x + a, nz = z + b; if (!walkable(M, nx, nz)) continue; if (a && b && (!walkable(M, x + a, z) || !walkable(M, x, z + b))) continue; const j = idx(nx, nz), g = G[c] + w + (M.solid && M.solid[j] ? 14 : 0) + (M.blq && M.blq[j] ? 9 : 0); if (S[j] !== stamp || g < G[j]) { S[j] = stamp; G[j] = g; P[j] = c; hk[j] = g + Math.hypot(nx - x1, nz - z1); push(j); } }
   }
   return null;
 }
